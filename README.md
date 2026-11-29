@@ -203,22 +203,55 @@ MTT_MODEL_NAME=MiniMax-M3.1-Flash
 
 ## 🏗️ 项目架构
 
-```text
-mtt/
-├── moneyToTip/              # FastAPI · SQLModel · SQLite · Alembic · Typer
-│   ├── mtt/identity/        # 用户、令牌、登录
-│   ├── mtt/corpus/          # 题库、分类、题目
-│   ├── mtt/schedule/        # 记忆引擎、到期队列、学习计划
-│   ├── mtt/growth/          # 学习统计
-│   ├── mtt/data/            # 备份、导入、导出
-│   └── tests/               # 领域、接口、并发与迁移测试
-├── moneyToTipApp/           # React 学习 PWA
-├── moneyToTipConsole/       # Ant Design 管理后台
-├── docs/superpowers/        # 产品设计与实施计划
-└── docker-compose.yml       # All-in-One 部署
+```mermaid
+flowchart TB
+    subgraph Clients["客户端"]
+        APP["学习 PWA<br/>React 18 · Vite"]
+        CONSOLE["管理后台<br/>React 18 · Ant Design"]
+        CLI["本机 CLI<br/>Typer"]
+    end
+
+    API["FastAPI 应用<br/>产品主页 · 静态托管 · /api/v1"]
+
+    subgraph Services["Python 领域服务"]
+        CORE["identity / corpus<br/>账户权限 · 题库分类 · 题库导入导出"]
+        LEARNING["schedule / growth<br/>学习计划 · 记忆排期 · 学习洞察"]
+        DATA["data / anki<br/>全量备份 · 数据迁移 · Anki 导入"]
+        EXPLAIN["explain<br/>AI 讲题 · 同类变式"]
+        PIPELINE["capture / generate<br/>材料导入与 AI 出题 · 规划"]
+    end
+
+    ENGINE["memory.py<br/>纯记忆引擎 · ebbinghaus-v1"]
+    DB[("SQLite<br/>SQLModel · Alembic 版本化迁移")]
+    BACKUP[("本地备份<br/>每日自动备份 · 完整导入导出")]
+    FILES["题库文件<br/>JSON · CSV · TSV"]
+    ANKI_FILE["Anki 文件<br/>.apkg · TSV"]
+    MODEL["OpenAI 兼容模型<br/>BYOK · 用户主动调用"]
+
+    APP & CONSOLE -->|"HTTP"| API
+    CLI -->|"本机直接访问"| DB
+    API --> CORE & LEARNING & DATA & EXPLAIN
+    API -.->|"后续内容闭环"| PIPELINE
+    CORE & LEARNING & DATA --> DB
+    LEARNING -->|"计算排期与评分预览"| ENGINE
+    DATA --> BACKUP
+    FILES -->|"按题库导入 / 导出"| CORE
+    ANKI_FILE --> DATA
+    EXPLAIN --> MODEL
+
+    classDef client fill:#edf4ff,stroke:#5b7ec9,color:#172033;
+    classDef service fill:#fff5e8,stroke:#b7791f,color:#33261a;
+    classDef storage fill:#edf7ed,stroke:#4f8355,color:#18301b;
+    classDef external fill:#f4f1fa,stroke:#8170a5,color:#292233;
+    classDef planned fill:#f7f7f7,stroke:#8a8a8a,color:#555,stroke-dasharray:5 5;
+    class APP,CONSOLE,CLI client;
+    class CORE,LEARNING,DATA,EXPLAIN service;
+    class DB,BACKUP storage;
+    class API,ENGINE,FILES,ANKI_FILE,MODEL external;
+    class PIPELINE planned;
 ```
 
-这是一个**单 Git 仓库的三应用 monorepo**，不是三个嵌套仓库。贡献约定与安全边界见 [AGENTS.md](AGENTS.md)。
+这是一个**单 Git 仓库的三应用 monorepo**：`moneyToTip` 提供服务端与本机 CLI，`moneyToTipApp` 是学习 PWA，`moneyToTipConsole` 是管理后台。Docker 将产品主页、两个前端和 API 集成到同一容器，SQLite 是学习数据的唯一事实源。贡献约定与安全边界见 [AGENTS.md](AGENTS.md)。
 
 ## ✅ 测试与验证
 
