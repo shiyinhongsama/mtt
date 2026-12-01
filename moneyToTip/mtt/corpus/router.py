@@ -12,11 +12,17 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
 from sqlmodel import Session, func, or_, select
 
 from mtt.corpus import transfer
 from mtt.corpus.models import Category, Question, QuestionBank
+from mtt.corpus.schemas import (
+    VALID_QTYPES,
+    BankCreate,
+    CategoryCreate,
+    QuestionCreate,
+    QuestionUpdate,
+)
 from mtt.corpus.service import create_question, ensure_default_bank, to_dict
 from mtt.corpus.validation import validate_question
 from mtt.db import get_session
@@ -25,48 +31,6 @@ from mtt.identity.models import User
 from mtt.schedule.models import ReviewLog
 
 router = APIRouter(prefix="/questions", tags=["corpus"])
-
-VALID_QTYPES = {"choice", "blank", "judge", "qa", "scenario"}
-# choice 选择 / blank 填空 / judge 判断：自动判定
-# qa 问答 / scenario 场景设计：主观题，无自动判定，走四档自评（A2）
-
-
-class QuestionCreate(BaseModel):
-    stem: str
-    answer: str
-    qtype: str = "choice"
-    options: list[str] = []
-    explanation: str = ""
-    source: str = ""
-    tags: list[str] = []
-    difficulty: int = Field(default=3, ge=1, le=5)
-    category_id: int | None = None
-    bank_id: int | None = None   # 省略则归默认题库
-    status: str = "pending"  # 默认进预览区，确认后才入复习队列
-
-
-class QuestionUpdate(BaseModel):
-    stem: str | None = None
-    answer: str | None = None
-    qtype: str | None = None
-    options: list[str] | None = None
-    explanation: str | None = None
-    source: str | None = None
-    tags: list[str] | None = None
-    difficulty: int | None = Field(default=None, ge=1, le=5)
-    category_id: int | None = None
-    bank_id: int | None = None
-
-
-class CategoryCreate(BaseModel):
-    name: str
-    parent_id: int | None = None
-
-
-class BankCreate(BaseModel):
-    name: str
-    description: str = ""
-
 
 def _get_owned(session: Session, user: User, question_id: int) -> Question:
     q = session.get(Question, question_id)

@@ -16,12 +16,14 @@ import typer
 import uvicorn
 from sqlmodel import Session, select
 
+from mtt.agent import app as agent_app
 from mtt.corpus.models import Question
 from mtt.corpus.service import create_question, resolve_category_path, to_dict
 from mtt.db import engine, init_db
 from mtt.identity.service import create_user
 
 app = typer.Typer(help="忙里偷题 (Money to Tip) — Small tips, big steps.")
+app.add_typer(agent_app, name="agent")
 
 
 @app.command()

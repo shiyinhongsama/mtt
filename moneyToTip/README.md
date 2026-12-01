@@ -17,6 +17,20 @@ uv run pytest                # 跑测试
 
 数据库使用 Alembic 版本化迁移。全新安装直接创建当前结构；旧库在启动或执行 `mtt init-db` 时自动升级，随后执行每日自动备份。
 
+## Agent 题库 CLI + Skill
+
+AI Agent 通过 `mtt agent` 维护题库，不直接访问数据库。所有管理命令使用 JSON 输出并校验账号归属；新题默认待确认，有学习历史的题通过暂停保留历史。
+
+```bash
+export MTT_OWNER='<your-local-username>'
+uv run mtt agent banks
+uv run mtt agent search --q 'Python' --status active
+uv run mtt agent create --input ./question.json
+uv run mtt agent export <bank-id> --format json --output ./bank.json
+```
+
+Docker 中将命令前缀替换为 `docker compose exec -T moneytotip uv run --no-sync mtt agent`。完整命令见 [`skills/mtt-question-bank/references/cli.md`](../skills/mtt-question-bank/references/cli.md)，Agent 工作流见 [`skills/mtt-question-bank/SKILL.md`](../skills/mtt-question-bank/SKILL.md)。
+
 ## 架构
 
 服务端 Python + FastAPI + SQLModel（SQLite），通过 `/api/v1` 向两个**独立前端工程**供数：
@@ -59,6 +73,7 @@ mtt/
 ├── identity/        # [已实现] 账户、角色、令牌（R-identity）
 ├── capture/         # [模型+占位] 材料入库：Markdown 导入包（R-capture）
 ├── corpus/          # [已实现] 题库、树形分类、题目状态（R-corpus）
+├── agent.py         # [已实现] Agent JSON CLI：出题、检索、维护、导入导出
 ├── generate/        # [模型+占位] AI 出题与质控（R-generate）
 ├── schedule/        # [已实现] 记忆排期引擎 + 全量 review log（R-schedule）
 ├── explain/         # [已实现] 手动「问 AI」对话框（R-explain）
@@ -86,6 +101,7 @@ mtt/
 
 - [x] 骨架：模块边界、账户、题库模型、复习引擎、统计、CLI、测试
 - [x] corpus 功能：题目增删改查、预览区确认、分类树、JSON 批量导入（R-corpus-05）
+- [x] agent：JSON 题库维护 CLI 与 Agent Skill（账号隔离、查重、导入导出）
 - [x] session：React PWA 复习端（打开即答、自评四档、计时、5 层视觉、离线 App Shell、按分类刷题）
 - [x] data：每日自动备份 + 一键导出/再导入（可重放去重）+ 数据清空（R-data-01~05）
 - [x] growth：热力图 + 分类掌握度 + 薄弱分类一键去刷（R-growth-01~04）

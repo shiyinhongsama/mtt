@@ -74,6 +74,7 @@ flowchart LR
 | 能力 | 已实现体验 |
 |---|---|
 | **题库管理** | 题库 → `::` 层级分类 → 五种题型；Markdown 内容、标签、难度、来源与状态；按题库导出 JSON / CSV，导入 JSON / CSV / TSV 并查看逐行报告 |
+| **Agent CLI + Skill** | `mtt agent` 提供 JSON 化的出题、查重、检索、修改、状态维护与导入导出；`skills/mtt-question-bank` 引导 AI Agent 安全操作 |
 | **专注刷题** | 到期题优先、新题补足、四档评分预览、会话内重学 |
 | **学习计划** | 多个计划各自绑定题库与每日目标；今日页逐个展示进度和入口，每个计划单独完成一轮，完成的会话不会被重放 |
 | **科学复习** | 指数遗忘近似、目标保持率 `0.85`、分钟级 `due_at`、个性化稳定性、短时重学 |
@@ -317,6 +318,8 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 
 **2026-12-01 Docker Compose 旧库升级修复**：`0002_memory_state` 现在会先清理引用待删除列的历史索引，避免 Alembic 重建表时重新创建 `ix_questionstate_due_date`；新增旧索引回归测试，后端 **91 项**测试通过。真实数据卷副本及原数据卷均升级至 `0003_user_preferences`，记录数保持不变，容器健康检查通过。
 
+**2026-12-01 Agent CLI + Skill 交付**：新增 `mtt agent` JSON 命令与 `mtt-question-bank` Skill；后端 **95 项**测试通过，Docker 内实际完成 banks / search / export 验收，Python 题库 12 道可检索、可导出为可再导入 JSON。Skill 已链接到本机 `~/.agents/skills/`。
+
 ## 🗺️ 路线图
 
 - [x] 题库、训练计划、AI 讲题、统计、管理后台骨架
@@ -334,6 +337,7 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 - [x] Capacitor 安卓工程与局域网后端配置
 - [x] 安卓 Debug APK 编译、包信息与签名校验
 - [ ] 安卓真机安装与局域网学习流程验收
+- [x] Agent 题库维护 CLI（`mtt agent`）与可自动发现的 Skill
 - [ ] 核心体验稳定后，再闭合 Markdown / AI 出题内容供应链
 
 详细任务、接口、测试和提交检查点见[体验重设计实施计划](docs/superpowers/plans/2026-11-25-memory-experience-redesign.md)。
@@ -349,6 +353,8 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 - [题库导出导入实施计划](docs/superpowers/plans/2026-11-26-bank-transfer.md)
 - [现代学习端与 Capacitor 设计](docs/superpowers/specs/2026-12-01-modern-app-shell-design.md)
 - [现代学习端与 Capacitor 实施计划](docs/superpowers/plans/2026-12-01-modern-app-shell.md)
+- [Agent 题库 CLI 与 Skill 设计](docs/superpowers/specs/2026-12-01-agent-cli-skill-design.md)
+- [Agent 题库 CLI 与 Skill 实施计划](docs/superpowers/plans/2026-12-01-agent-cli-skill.md)
 - [仓库协作指南](AGENTS.md)
 
 ---
