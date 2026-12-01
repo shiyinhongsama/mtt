@@ -3,3 +3,11 @@ dist/
 *.tsbuildinfo
 test-results/
 playwright-report/
+
+# 本机安卓构建配置与产物
+.env.capacitor
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties

@@ -17,7 +17,7 @@ export default function AnswerArea({ question, disabled, onAnswer, onReveal }: P
   if (SUBJECTIVE_TYPES.includes(question.qtype)) {
     return (
       <div className="answers">
-        <button className="opt" disabled={disabled} onClick={onReveal}>
+        <button className="opt reveal" disabled={disabled} onClick={onReveal}>
           心里想好答案了，对照标准答案
         </button>
       </div>
@@ -31,14 +31,15 @@ export default function AnswerArea({ question, disabled, onAnswer, onReveal }: P
         : question.options;
     return (
       <div className="answers">
-        {options.map((opt) => (
+        {options.map((opt, index) => (
           <button
             key={opt}
             className="opt"
             disabled={disabled}
             onClick={() => onAnswer(opt === question.answer, opt)}
           >
-            {opt}
+            <span className="opt-index" aria-hidden="true">{String.fromCharCode(65 + index)}</span>
+            <span>{opt}</span>
           </button>
         ))}
       </div>

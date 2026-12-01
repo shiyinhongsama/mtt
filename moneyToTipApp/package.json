@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:cap": "tsc -b && vite build --mode capacitor && cap sync android",
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test e2e/review-recovery.spec.ts e2e/core-pages.spec.ts e2e/study-plans.spec.ts",
@@ -15,6 +16,9 @@
     "api:check": "npm run api:generate && git diff --exit-code -- src/api/schema.d.ts"
   },
   "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
     "@tanstack/react-query": "^5.108.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -23,6 +27,7 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
     "@playwright/test": "^1.65.1",
     "@testing-library/jest-dom": "^6.10.0",
     "@testing-library/react": "^16.3.3",

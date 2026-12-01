@@ -2,6 +2,10 @@
 
 const TOKEN_KEY = "mtt_token";
 
+// Capacitor 打包时 WebView 内没有同源后端，用 VITE_API_BASE 指向局域网/公网服务器；
+// 网页构建该值为空串，保持原有相对路径行为（开发走 Vite proxy，生产走 FastAPI 同源挂载）。
+const API_BASE: string = import.meta.env.VITE_API_BASE ?? "";
+
 export type ApiErrorKind = "network" | "auth" | "validation" | "conflict" | "server";
 
 export class ApiError extends Error {
@@ -52,7 +56,7 @@ export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
 
   let response: Response;
   try {
-    response = await fetch(`/api/v1${path}`, {
+    response = await fetch(`${API_BASE}/api/v1${path}`, {
       method: opts.method ?? "GET",
       headers,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,

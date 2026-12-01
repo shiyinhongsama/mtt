@@ -1,6 +1,7 @@
 .shell { min-height: 100dvh; }
+.shell :global(#view) { padding-bottom: calc(112px + var(--safe-bottom)); }
 .focused { min-height: 100dvh; background: var(--color-canvas); }
-.focusView { max-width: 720px; padding-top: 12px; padding-bottom: calc(28px + var(--safe-bottom)); }
+.focused :global(#view) { max-width: 760px; padding-top: 12px; padding-bottom: calc(28px + var(--safe-bottom)); }
 @media (max-width: 480px) {
-  .focusView { padding-inline: 14px; }
+  .focused :global(#view) { padding-inline: 14px; }
 }

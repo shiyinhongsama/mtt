@@ -38,6 +38,15 @@ export default function ExplainPanel({ question, given, onClose, onNext }: Props
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [history, variant]);
 
+  useEffect(() => {
+    const androidBack = (event: Event) => {
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener("mtt:android-back", androidBack);
+    return () => window.removeEventListener("mtt:android-back", androidBack);
+  }, [onClose]);
+
   const ask = useCallback(
     async (opts: { text?: string; mode?: string; nextHistory?: ChatMsg[] }) => {
       if (busy) return;

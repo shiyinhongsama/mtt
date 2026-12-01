@@ -187,6 +187,32 @@ npm run dev
 
 构建后的 `dist/` 也可由 FastAPI 自动托管：学习端 `/app/`，管理端 `/console/`。需要自定义路径时使用 `MTT_WEBAPP_DIST` 与 `MTT_CONSOLE_DIST`。
 
+### 安卓 App · Capacitor 局域网测试
+
+学习端保留同一套 React 代码，通过 Capacitor 9 打包为安卓应用，不维护第二套学习逻辑。需要本机安装 **JDK 21**（Capacitor 9 Android 库使用 Java 21）和 Android SDK 37（或用 Android Studio 打开 `moneyToTipApp/android/`）。
+
+```bash
+# 1. 后端监听局域网；手机与电脑连接同一 Wi-Fi
+cd moneyToTip
+uv run mtt serve --host 0.0.0.0 --port 8000
+
+# 2. 配置并同步安卓 Web 资源
+cd ../moneyToTipApp
+cp .env.capacitor.example .env.capacitor
+# 把 VITE_API_BASE 改为电脑实际地址，例如 http://192.168.31.53:8000
+npm ci
+npm run build:cap
+
+# 3a. 命令行构建 Debug APK
+cd android
+./gradlew assembleDebug
+# 产物：app/build/outputs/apk/debug/app-debug.apk
+
+# 3b. 或在 Android Studio 中选择 Build → Build APK(s)
+```
+
+`.env.capacitor` 已忽略，不提交本机 IP。更换后端地址或修改前端后重新执行 `npm run build:cap`。明文 HTTP 配置只用于局域网测试；正式分发应改用 HTTPS 并收紧 cleartext 配置。APK 编译与真机安装需要上述原生工具链，不能由 Web 构建成功代替验收。
+
 ## 🤖 模型配置 · BYOK
 
 AI 讲题使用 OpenAI 兼容接口。没有模型 Key 时，题库、复习、排期、统计和备份仍可正常使用。
@@ -206,7 +232,7 @@ MTT_MODEL_NAME=MiniMax-M3.1-Flash
 ```mermaid
 flowchart TB
     subgraph Clients["客户端"]
-        APP["学习 PWA<br/>React 18 · Vite"]
+        APP["学习 PWA / Android<br/>React 18 · Vite · Capacitor"]
         CONSOLE["管理后台<br/>React 18 · Ant Design"]
         CLI["本机 CLI<br/>Typer"]
     end
@@ -268,6 +294,7 @@ npm test
 npm run test:e2e
 npm run test:visual
 npm run build
+npm run build:cap  # 另需先配置 .env.capacitor；仅同步安卓资源，不等于 APK 验收
 
 # 管理端：路由组件测试与生产构建
 cd ../moneyToTipConsole
@@ -286,6 +313,10 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 
 **2026-11-26 题库导入导出交付验收**（Linux、Node 26）：后端 **90 项**、学习端组件 **59 项**、管理端 **5 项**、E2E **4 项**全部通过，学习端与管理端生产构建成功，`npm run api:check` 通过。真实浏览器验证了管理端按题库导出 JSON / CSV、导入 CSV 及新增 / 去重 / 待确认报告。
 
+**2026-12-01 现代视觉与 Capacitor 交付**（Linux、Node 26）：学习端组件 **65 项**、核心 E2E **4 项**、三视口视觉测试 **3 项**全部通过；PWA 与 Capacitor Web 资源构建成功。视觉升级覆盖应用壳、今日、复习、题库、登录/我的兼容样式及品牌图标；Linux 视觉基线已更新。随后使用 Temurin JDK 21、Android SDK 37 和经官方 SHA-256 校验的 Gradle 9.8.2 实际完成 `assembleDebug`，包名 `com.mtt.app`、最低 Android 8.0（API 26），V2 调试签名验证通过。Android 系统返回键已由 `@capacitor/app` 接管：弹层优先关闭，子页返回今日，仅今日页最小化；重打后的 Debug APK 为 5.1 MiB。当前没有已连接的安卓设备，**真机安装与局域网联调尚未验收**。
+
+**2026-12-01 Docker Compose 旧库升级修复**：`0002_memory_state` 现在会先清理引用待删除列的历史索引，避免 Alembic 重建表时重新创建 `ix_questionstate_due_date`；新增旧索引回归测试，后端 **91 项**测试通过。真实数据卷副本及原数据卷均升级至 `0003_user_preferences`，记录数保持不变，容器健康检查通过。
+
 ## 🗺️ 路线图
 
 - [x] 题库、训练计划、AI 讲题、统计、管理后台骨架
@@ -299,6 +330,10 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 - [x] 核心 E2E、弱网恢复与多视口视觉回归
 - [x] 学习计划独立进度：今日页逐个展示、每个计划一轮复习、完成的会话不再重放
 - [x] 管理端按题库导出 JSON / CSV、导入 JSON / CSV / TSV 与逐行报告
+- [x] 学习端现代视觉系统、图标导航与品牌应用图标
+- [x] Capacitor 安卓工程与局域网后端配置
+- [x] 安卓 Debug APK 编译、包信息与签名校验
+- [ ] 安卓真机安装与局域网学习流程验收
 - [ ] 核心体验稳定后，再闭合 Markdown / AI 出题内容供应链
 
 详细任务、接口、测试和提交检查点见[体验重设计实施计划](docs/superpowers/plans/2026-11-25-memory-experience-redesign.md)。
@@ -312,6 +347,8 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 - [学习计划实施计划](docs/superpowers/plans/2026-11-26-study-plans.md)
 - [题库导出导入设计](docs/superpowers/specs/2026-11-26-bank-transfer-design.md)
 - [题库导出导入实施计划](docs/superpowers/plans/2026-11-26-bank-transfer.md)
+- [现代学习端与 Capacitor 设计](docs/superpowers/specs/2026-12-01-modern-app-shell-design.md)
+- [现代学习端与 Capacitor 实施计划](docs/superpowers/plans/2026-12-01-modern-app-shell.md)
 - [仓库协作指南](AGENTS.md)
 
 ---

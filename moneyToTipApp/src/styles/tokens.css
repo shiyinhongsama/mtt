@@ -1,15 +1,21 @@
 :root {
-  --color-canvas: #f4f1ea;
-  --color-surface: #fbf9f4;
-  --color-surface-pressed: #ede9df;
-  --color-ink: #292721;
-  --color-muted: #777268;
-  --color-line: #cfc9ba;
-  --color-accent: #a34d2d;
-  --color-accent-hover: #8f4025;
-  --color-success: #426b4b;
-  --color-danger: #a43f3f;
-  --color-on-ink: #fffdf8;
+  color-scheme: light;
+  --color-canvas: #f5f6fa;
+  --color-surface: #ffffff;
+  --color-surface-pressed: #eceef5;
+  --color-ink: #202435;
+  --color-muted: #73798b;
+  --color-line: #e3e6ee;
+  --color-accent: #6256d9;
+  --color-accent-hover: #5045bd;
+  --color-accent-soft: #efedff;
+  --color-success: #16836b;
+  --color-success-soft: #e8f6f1;
+  --color-danger: #c94b5b;
+  --color-danger-soft: #fff0f2;
+  --color-on-ink: #ffffff;
+  --color-hero: #282554;
+  --color-hero-end: #5148a6;
   --paper: var(--color-canvas);
   --paper-2: var(--color-surface-pressed);
   --ink: var(--color-ink);
@@ -17,19 +23,25 @@
   --muted: var(--color-muted);
   --line: var(--color-line);
   --ok: var(--color-success);
-  --serif: "Noto Serif SC", "Songti SC", "STSong", serif;
-  --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --mono: "Space Mono", ui-monospace, monospace;
+  --sans: Inter, "SF Pro Text", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-display: "SF Pro Display", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --serif: var(--font-display);
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
-  --radius-control: 10px;
-  --radius-card: 18px;
+  --space-8: 32px;
+  --radius-control: 14px;
+  --radius-card: 22px;
+  --shadow-sm: 0 1px 2px rgb(28 32 54 / 3%), 0 5px 18px rgb(28 32 54 / 4%);
+  --shadow-md: 0 16px 40px rgb(34 31 75 / 10%);
   --duration-fast: 150ms;
   --duration-normal: 220ms;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
 }
 
 @media (prefers-reduced-motion: reduce) {

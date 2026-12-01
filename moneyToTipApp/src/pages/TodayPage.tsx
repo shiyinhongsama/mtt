@@ -51,8 +51,11 @@ export default function TodayPage() {
 
       <section className={styles.progressCard} aria-label="今日学习进度">
         <div className={styles.progressHead}>
-          <span>今日完成</span>
-          <strong>{stats.completed_count} / {stats.goal_count || stats.completed_count}</strong>
+          <div className={styles.progressValue}>
+            <span>今日完成</span>
+            <strong>{stats.completed_count} / {stats.goal_count || stats.completed_count}</strong>
+          </div>
+          <span className={styles.percent}>{Math.round(progress)}%</span>
         </div>
         <div className={styles.track} role="progressbar" aria-valuemin={0} aria-valuemax={stats.goal_count || stats.completed_count} aria-valuenow={stats.completed_count}>
           <span style={{ width: `${progress}%` }} />

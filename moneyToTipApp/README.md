@@ -2,8 +2,8 @@
 
 > Small tips, big steps.
 
-React 18 + TypeScript + Vite + PWA。消费 moneyToTip 服务端（FastAPI）的 `/api/v1`，
-可独立开发、构建与部署。
+React 18 + TypeScript + Vite + PWA + Capacitor。消费 moneyToTip 服务端（FastAPI）的 `/api/v1`，
+可独立开发、构建、部署，也可共用同一份代码构建安卓应用。
 
 ## 开发
 
@@ -19,6 +19,21 @@ npm run dev      # http://localhost:5173/app/（/api 代理到 127.0.0.1:8000）
 ```bash
 npm run build    # 产物 dist/，由服务端挂在 /app/，或任意静态托管
 ```
+
+## 安卓 · 局域网测试
+
+```bash
+# 后端先执行：uv run mtt serve --host 0.0.0.0 --port 8000
+cp .env.capacitor.example .env.capacitor
+# 将 VITE_API_BASE 改为后端电脑的局域网地址
+npm run build:cap       # tsc + Vite capacitor mode + cap sync android
+cd android
+./gradlew assembleDebug # 需要 JDK 21 与 Android SDK 37
+```
+
+也可以直接用 Android Studio 打开 `android/` 构建 APK。`capacitor` mode 使用相对资源路径，不注册 Service Worker；普通 PWA 构建行为不变。`.env.capacitor` 只保存本机后端地址且已被 Git 忽略，不要写入凭证。局域网明文 HTTP 仅用于测试，正式分发改用 HTTPS。
+
+Android 系统返回键由 `@capacitor/app` 接管：弹层优先关闭，题库/复习/我的等页面返回“今日”，仅在“今日”或登录页执行系统最小化；浏览器端不注册原生监听。
 
 ## 结构
 

@@ -1,10 +1,13 @@
-.list { border-top: 1.5px solid var(--color-line); }
-.item { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 18px 0; border-bottom: 1px solid var(--color-line); }
-.select input { width: 22px; height: 22px; margin: 9px 0 0; accent-color: var(--color-accent); cursor: pointer; }
-.select input:disabled { cursor: not-allowed; opacity: .35; }
+.list { display: grid; gap: 11px; }
+.item { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 17px; border: 1px solid var(--color-line); border-radius: 18px; background: var(--color-surface); box-shadow: var(--shadow-sm); transition: border-color var(--duration-fast), box-shadow var(--duration-fast); }
+.item:hover { border-color: color-mix(in srgb, var(--color-accent) 25%, var(--color-line)); box-shadow: 0 8px 24px rgb(28 32 54 / 6%); }
+.select input { width: 21px; height: 21px; margin: 4px 0 0; accent-color: var(--color-accent); cursor: pointer; }
+.select input:disabled { cursor: not-allowed; opacity: .3; }
 .content { min-width: 0; }
-.content h3 { margin: 7px 0; overflow-wrap: anywhere; font-size: 17px; line-height: 1.5; }
-.content p { margin: 0; overflow: hidden; color: var(--color-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.meta { display: flex; flex-wrap: wrap; gap: 8px; color: var(--color-muted); font-size: 11px; }
-.meta span:first-child { color: var(--color-accent); font-weight: 700; }
-@media (max-width: 420px) { .item { grid-template-columns: 28px minmax(0, 1fr); } .item > button { grid-column: 2; justify-self: start; } }
+.content h3 { margin: 9px 0 7px; overflow-wrap: anywhere; font-size: 16px; font-weight: 650; line-height: 1.55; letter-spacing: -.01em; }
+.content p { margin: 0; overflow: hidden; color: var(--color-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; color: var(--color-muted); font-size: 10px; }
+.meta span { padding: 3px 7px; border-radius: 99px; background: var(--color-canvas); }
+.meta span:first-child { background: var(--color-accent-soft); color: var(--color-accent); font-weight: 700; }
+.item > button { min-height: 44px; padding-inline: 10px; font-size: 12px; }
+@media (max-width: 420px) { .item { grid-template-columns: 26px minmax(0, 1fr); padding: 15px; } .item > button { grid-column: 2; justify-self: start; margin-top: -3px; } }

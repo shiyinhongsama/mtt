@@ -12,8 +12,16 @@ export default function Sheet({ title, onClose, children }: {
     const close = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
+    const androidBack = (event: Event) => {
+      event.preventDefault();
+      onClose();
+    };
     window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    window.addEventListener("mtt:android-back", androidBack);
+    return () => {
+      window.removeEventListener("keydown", close);
+      window.removeEventListener("mtt:android-back", androidBack);
+    };
   }, [onClose]);
 
   return (
