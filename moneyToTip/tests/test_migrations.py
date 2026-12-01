@@ -67,6 +67,27 @@ def test_migration_deduplicates_states(tmp_path: Path):
     assert rows == [(2,)]
 
 
+def test_legacy_indexes_on_dropped_columns_do_not_block_upgrade(tmp_path: Path):
+    db = tmp_path / "legacy-indexes.db"
+    _create_legacy(db)
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE INDEX ix_questionstate_due_date ON questionstate (due_date)")
+        conn.execute("CREATE INDEX ix_questionstate_interval_days ON questionstate (interval_days)")
+    cfg = _config(db)
+    command.stamp(cfg, "0001_baseline")
+
+    command.upgrade(cfg, "head")
+
+    with sqlite3.connect(db) as conn:
+        row = conn.execute("SELECT interval_minutes, due_at FROM questionstate").fetchone()
+        indexes = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'questionstate'"
+        ).fetchall()
+    assert row[0] == 10080 and row[1] is not None
+    assert "ix_questionstate_due_date" not in {index[0] for index in indexes}
+    assert "ix_questionstate_interval_days" not in {index[0] for index in indexes}
+
+
 def test_fresh_install_uses_current_schema(tmp_path: Path, monkeypatch):
     db = tmp_path / "fresh.db"
     monkeypatch.setattr(mtt.db, "engine", create_engine(f"sqlite:///{db}"))

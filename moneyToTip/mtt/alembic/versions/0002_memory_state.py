@@ -84,6 +84,13 @@ def upgrade() -> None:
         batch.create_foreign_key("fk_reviewlog_plan_id", "plan", ["plan_id"], ["id"])
         batch.create_index("ix_reviewlog_plan_id", ["plan_id"])
 
+    # 旧版本可能在即将删除的列上建有索引。Alembic 重建表时会反射并尝试
+    # 保留这些索引，进而在新表上引用已删除的列；这里只清理确定失效的旧索引。
+    dropped_columns = {"due_date", "interval_days"}
+    for index in sa.inspect(bind).get_indexes("questionstate"):
+        if dropped_columns.intersection(index["column_names"]):
+            op.drop_index(index["name"], table_name="questionstate")
+
     with op.batch_alter_table("questionstate") as batch:
         batch.alter_column("due_at", existing_type=sa.DateTime(timezone=True), nullable=False)
         batch.drop_column("due_date")
