@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
+import { Capacitor } from "@capacitor/core";
 import { useNavigate } from "react-router-dom";
 import { api, setToken } from "../api/client";
+import ServerAddressSheet from "../components/ServerAddressSheet";
 import Button from "../components/ui/Button";
 
 interface LoginResult {
@@ -22,6 +24,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [serverOpen, setServerOpen] = useState(false);
 
   const enter = async (event: FormEvent) => {
     event.preventDefault();
@@ -76,10 +79,14 @@ export default function LoginPage() {
           <Button type="submit" block loading={busy}>登录</Button>
         </form>
         {err && <div className="form-msg err" role="alert">{err}</div>}
+        {Capacitor.isNativePlatform() && (
+          <Button variant="ghost" block onClick={() => setServerOpen(true)}>设置服务器地址</Button>
+        )}
         <p style={{ marginTop: 18 }}>
           管理员？<a href="/console/" style={{ color: "var(--accent)" }}>进入管理端</a>
         </p>
       </div>
+      {serverOpen && <ServerAddressSheet onClose={() => setServerOpen(false)} onSaved={() => setServerOpen(false)} />}
     </main>
   );
 }

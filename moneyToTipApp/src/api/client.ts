@@ -1,10 +1,40 @@
 /** API 客户端：Bearer token 鉴权，并保留可恢复的错误分类。 */
 
 const TOKEN_KEY = "mtt_token";
+const API_BASE_KEY = "mtt_api_base";
 
-// Capacitor 打包时 WebView 内没有同源后端，用 VITE_API_BASE 指向局域网/公网服务器；
-// 网页构建该值为空串，保持原有相对路径行为（开发走 Vite proxy，生产走 FastAPI 同源挂载）。
-const API_BASE: string = import.meta.env.VITE_API_BASE ?? "";
+// 打包默认地址；APK 内可在登录页或“我的”页覆盖，覆盖值只保存在本机。
+const DEFAULT_API_BASE: string = import.meta.env.VITE_API_BASE ?? "";
+
+export function normalizeApiBase(value: string): string {
+  const trimmed = value.trim().replace(/\/+$/, "");
+  if (!trimmed) return "";
+  const withProtocol = /^[a-z][a-z\d+.-]*:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
+  let url: URL;
+  try {
+    url = new URL(withProtocol);
+  } catch {
+    throw new Error("服务器地址格式不正确");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("服务器地址只支持 HTTP 或 HTTPS");
+  }
+  if (url.username || url.password || url.search || url.hash || (url.pathname && url.pathname !== "/")) {
+    throw new Error("只填写服务器地址和端口，不要附加路径或参数");
+  }
+  return url.origin;
+}
+
+export function getApiBase(): string {
+  return localStorage.getItem(API_BASE_KEY) ?? DEFAULT_API_BASE;
+}
+
+export function setApiBase(value: string): string {
+  const normalized = normalizeApiBase(value);
+  if (normalized) localStorage.setItem(API_BASE_KEY, normalized);
+  else localStorage.removeItem(API_BASE_KEY);
+  return normalized;
+}
 
 export type ApiErrorKind = "network" | "auth" | "validation" | "conflict" | "server";
 
@@ -56,7 +86,7 @@ export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}/api/v1${path}`, {
+    response = await fetch(`${getApiBase()}/api/v1${path}`, {
       method: opts.method ?? "GET",
       headers,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,

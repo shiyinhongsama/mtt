@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { api, clearToken } from "../api/client";
+import { api, clearToken, getApiBase } from "../api/client";
+import ServerAddressSheet from "../components/ServerAddressSheet";
 import type { ApiTokenInfo, Plan, Stats } from "../api/types";
 import Button from "../components/ui/Button";
 import Sheet from "../components/ui/Sheet";
@@ -15,12 +18,14 @@ interface Me {
 /** 我的：个人信息 + 今日概览 + 我的计划 + 我的令牌 + 退出登录 */
 export default function MePage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [me, setMe] = useState<Me | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [tokens, setTokens] = useState<ApiTokenInfo[]>([]);
   const [msg, setMsg] = useState("");
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [serverOpen, setServerOpen] = useState(false);
 
   useEffect(() => {
     api<Me>("/identity/me").then(setMe).catch(() => undefined);
@@ -48,6 +53,14 @@ export default function MePage() {
     clearToken();
     clearReviewSnapshot();
     setConfirmLogout(false);
+    navigate("/login", { replace: true });
+  };
+
+  const serverChanged = () => {
+    clearToken();
+    clearReviewSnapshot();
+    queryClient.clear();
+    setServerOpen(false);
     navigate("/login", { replace: true });
   };
 
@@ -92,6 +105,16 @@ export default function MePage() {
         ))
       )}
 
+      {Capacitor.isNativePlatform() && (
+        <>
+          <div className="me-section-title">连接</div>
+          <button className="me-row me-server" onClick={() => setServerOpen(true)}>
+            <span>服务器地址</span>
+            <span className="me-row-right me-server-address">{getApiBase()}</span>
+          </button>
+        </>
+      )}
+
       <div className="me-section-title">我的令牌</div>
       {tokens.filter((t) => !t.revoked).length === 0 ? (
         <div className="me-empty">没有可用令牌，请联系管理员签发</div>
@@ -122,6 +145,7 @@ export default function MePage() {
         <Button block variant="danger" onClick={logout}>确认退出</Button>
         <Button block variant="ghost" onClick={() => setConfirmLogout(false)}>取消</Button>
       </Sheet>}
+      {serverOpen && <ServerAddressSheet onClose={() => setServerOpen(false)} onSaved={serverChanged} />}
     </div>
   );
 }

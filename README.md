@@ -313,7 +313,7 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 
 **2026-11-26 题库导入导出交付验收**（Linux、Node 26）：后端 **90 项**、学习端组件 **59 项**、管理端 **5 项**、E2E **4 项**全部通过，学习端与管理端生产构建成功，`npm run api:check` 通过。真实浏览器验证了管理端按题库导出 JSON / CSV、导入 CSV 及新增 / 去重 / 待确认报告。
 
-**2026-12-01 现代视觉与 Capacitor 交付**（Linux、Node 26）：学习端组件 **65 项**、核心 E2E **4 项**、三视口视觉测试 **3 项**全部通过；PWA 与 Capacitor Web 资源构建成功。视觉升级覆盖应用壳、今日、复习、题库、登录/我的兼容样式及品牌图标；Linux 视觉基线已更新。随后使用 Temurin JDK 21、Android SDK 37 和经官方 SHA-256 校验的 Gradle 9.8.2 实际完成 `assembleDebug`，包名 `com.mtt.app`、最低 Android 8.0（API 26），V2 调试签名验证通过。Android 系统返回键已由 `@capacitor/app` 接管：弹层优先关闭，子页返回今日，仅今日页最小化；重打后的 Debug APK 为 5.1 MiB。当前没有已连接的安卓设备，**真机安装与局域网联调尚未验收**。
+**2026-12-01 现代视觉与 Capacitor 交付**（Linux、Node 26）：学习端组件 **76 项**、核心 E2E **4 项**、三视口视觉测试 **3 项**全部通过；PWA 与 Capacitor Web 资源构建成功。视觉升级覆盖应用壳、今日、复习、题库、登录/我的兼容样式及品牌图标；Linux 视觉基线已更新。随后使用 Temurin JDK 21、Android SDK 37 和经官方 SHA-256 校验的 Gradle 9.8.2 实际完成 `assembleDebug`，包名 `com.mtt.app`、最低 Android 8.0（API 26），V2 调试签名验证通过。Android 系统返回键已由 `@capacitor/app` 接管：弹层优先关闭，子页返回今日，仅今日页最小化；APK 登录页和“我的”页可修改并持久保存服务器地址，切换后清理旧服务器凭证与快照并重新登录，无需再次编译。重打后的 Debug APK 为 5.1 MiB。当前没有已连接的安卓设备，**真机安装与局域网联调尚未验收**。
 
 **2026-12-01 Docker Compose 旧库升级修复**：`0002_memory_state` 现在会先清理引用待删除列的历史索引，避免 Alembic 重建表时重新创建 `ix_questionstate_due_date`；新增旧索引回归测试，后端 **91 项**测试通过。真实数据卷副本及原数据卷均升级至 `0003_user_preferences`，记录数保持不变，容器健康检查通过。
 

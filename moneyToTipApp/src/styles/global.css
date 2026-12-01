@@ -315,6 +315,8 @@ a, button, input, textarea, select { outline-offset: 3px; }
 .me-section-title { margin: 22px 0 11px; padding-top: 18px; border-top: 1px solid var(--color-line); font-size: 16px; font-weight: 700; }
 .me-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 9px; padding: 14px 15px; color: var(--color-ink); font-size: 14px; text-decoration: none; }
 .me-row-right { color: var(--color-muted); font-size: 12px; white-space: nowrap; }
+button.me-row { width: 100%; cursor: pointer; text-align: left; }
+.me-server-address { max-width: 65%; overflow: hidden; text-overflow: ellipsis; }
 .me-mono { font-family: var(--mono); font-size: 13px; }
 .me-sub { display: flex; align-items: center; gap: 10px; }
 .me-tag { margin-left: 5px; padding: 2px 6px; border-radius: 99px; background: var(--color-success-soft); color: var(--color-success); font-size: 11px; font-style: normal; }
