@@ -338,6 +338,7 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 - [x] 安卓 Debug APK 编译、包信息与签名校验
 - [ ] 安卓真机安装与局域网学习流程验收
 - [x] Agent 题库维护 CLI（`mtt agent`）与可自动发现的 Skill
+- [ ] 管理端智能体：题库管理、外搜文档、解析出题、记忆/上下文与定时任务（设计已完成，待评审实施）
 - [ ] 核心体验稳定后，再闭合 Markdown / AI 出题内容供应链
 
 详细任务、接口、测试和提交检查点见[体验重设计实施计划](docs/superpowers/plans/2026-11-25-memory-experience-redesign.md)。
@@ -355,6 +356,13 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 - [现代学习端与 Capacitor 实施计划](docs/superpowers/plans/2026-12-01-modern-app-shell.md)
 - [Agent 题库 CLI 与 Skill 设计](docs/superpowers/specs/2026-12-01-agent-cli-skill-design.md)
 - [Agent 题库 CLI 与 Skill 实施计划](docs/superpowers/plans/2026-12-01-agent-cli-skill.md)
+- [管理端智能体设计](docs/superpowers/specs/2026-12-01-console-agent-design.md)
+- [管理端智能体实施计划 v2（当前主计划）](docs/superpowers/plans/2026-12-02-console-agent-v2.md)
+- [Agent 框架与 PostgreSQL/pgvector 选型](docs/superpowers/research/2026-12-01-agent-framework-postgres.md)
+- [智能体记忆与上下文设计](docs/superpowers/specs/2026-12-01-agent-memory-design.md)
+- [文档解析、来源定位与检索设计](docs/superpowers/specs/2026-12-01-document-parsing-design.md)
+- [站点爬虫与 MySQL 文档长任务设计](docs/superpowers/specs/2026-12-01-site-crawler-design.md)
+- [Console 智能体界面与信息架构](docs/superpowers/specs/2026-12-01-console-agent-ui.md)
 - [仓库协作指南](AGENTS.md)
 
 ---

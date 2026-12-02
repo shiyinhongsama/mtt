@@ -1,0 +1,244 @@
+# Console Agent v2 开发计划（当前主计划）
+
+> 版本：v2 · 2026-12-02
+> 状态：设计基线完成，待实施
+> 取代：`2026-12-01-console-agent.md` 的增量任务编排；旧文件仅保留为过程记录。
+
+## 1. 已确认决策
+
+- **Agent 编排**：LangGraph；Postgres checkpointer 只保存图状态，不替代业务 Run、审批、题库和调度表。
+- **主库**：PostgreSQL + pgvector，全新建库；**不迁移 SQLite 测试数据，也不清空或删除旧 SQLite 文件**。
+- **检索**：PostgreSQL FTS + pg_trgm + pgvector HNSW，RRF 融合；embedding 未配置时关键词检索仍可用。
+- **工具权限**：服务端校验 owner 和参数；pending 草稿可保存，active、批量整理和导入应用需要审批。
+- **任务运行**：独立 worker、数据库队列、租约/心跳、幂等副作用、SSE 断线恢复。
+- **文档**：Document IR + 不可变 DocumentVersion + Block/Chunk locator；扫描件走可选 OCR 适配器。
+- **爬虫**：Scrapy 独立 worker、有限 host/path/预算、robots/AutoThrottle、暂停续爬；Playwright 仅静态正文不足时使用。
+- **记忆**：工作/会话/偏好/资料/程序/学习事实分层；长期偏好显式写入，用户可查看、修改、停用和忘记。
+- **Console**：对话、任务、资料、候选、定时、记忆和 AI 设置完整工作区；首版仅管理员。
+- **秘密**：P0 模型配置只读 + 连通性测试，Key 存服务端环境变量，不进入浏览器、数据库、日志或记忆。
+- **通知**：首版 Console 任务中心；不接外部 IM。
+
+## 2. 设计基线
+
+| 文档 | 内容 |
+|---|---|
+| `specs/2026-12-01-console-agent-design.md` | 总体架构、权限、状态机、数据与 API |
+| `research/2026-12-01-agent-framework-postgres.md` | LangGraph、Postgres/pgvector 官方资料与选型 |
+| `specs/2026-12-01-agent-memory-design.md` | 分层记忆、召回、遗忘和版本快照 |
+| `specs/2026-12-01-document-parsing-design.md` | Document IR、解析器、分块和证据定位 |
+| `specs/2026-12-01-site-crawler-design.md` | 有限站点爬取、MySQL 长任务和续爬 |
+| `specs/2026-12-01-console-agent-ui.md` | Console 信息架构、页面和交互 |
+
+以上路径均相对 `docs/superpowers/`。实施若改变已确认决策，先修订对应设计并在提交说明中注明原因。
+
+## 3. 发布切片
+
+| 产品版本 | 交付目标 |
+|---|---|
+| **v0.2.0 · Agent Management MVP** | Postgres 基线、Console 对话、题库管理、审批、worker、基础模型状态与审计 |
+| **v0.3.0 · Research & Documents** | 记忆、资料库、文档解析、候选审核、MySQL 有限爬取与题库生成 |
+| **v0.4.0 · Automation & Governance** | 定时任务、刷新、完整配额/审计、高级服务管理和发布加固 |
+
+每个版本独立可验收、可发布；不把全部功能堆到最后一次性联调。
+
+---
+
+## Milestone A：Postgres + LangGraph 全新基线（v0.2.0）
+
+### A1. Compose 与依赖
+
+**Files:**
+- `docker-compose.yml`
+- `Dockerfile`
+- `moneyToTip/pyproject.toml`
+- `moneyToTip/mtt/config.py`
+
+- [ ] 增加固定 major 的 Postgres + pgvector `db` 服务、`mt-pgdata` 卷和健康门禁。
+- [ ] 增加 `psycopg`、pgvector、LangGraph、Postgres checkpointer 依赖并锁定版本。
+- [ ] 配置 `postgresql+psycopg` 连接、池、`pool_pre_ping`、UTC 和语句超时。
+- [ ] API/worker 凭证只来自未提交环境；旧 `mt-data` 与 SQLite 文件保留。
+
+**验收：** 新 Compose 服务 healthy；扩展 `vector`、`pg_trgm` 可创建；旧 SQLite 文件未被修改。
+
+### A2. Fresh schema、备份与测试
+
+**Files:**
+- `moneyToTip/mtt/db.py`
+- `moneyToTip/mtt/data/service.py`
+- `moneyToTip/mtt/alembic/versions/`
+- `moneyToTip/tests/`
+
+- [ ] 用 Alembic 建立 Postgres baseline，不执行 SQLite 测试数据 ETL。
+- [ ] 提供独立、幂等的开发账号/示例题 seed 命令；凭证由用户终端持有。
+- [ ] Postgres 备份使用 `pg_dump` custom format，实际执行 `pg_restore` 演练。
+- [ ] CI/集成测试使用 Postgres + pgvector；保留旧 SQLite 版本兼容测试与 Anki 读取测试。
+- [ ] 验证序列、UTC、外键、事务、现有复习幂等与排期语义。
+
+**完成条件：** 全新 Postgres 可初始化、seed、备份、恢复并通过现有后端测试；没有声称旧数据被迁移。
+
+### A3. LangGraph checkpoint 边界
+
+- [ ] 实现 thread_id ↔ agentrun 映射，客户端授权只认应用 owner。
+- [ ] 首次 setup、连接参数和升级流程纳入部署检查。
+- [ ] 启用 strict msgpack 或显式 allowed_msgpack_modules。
+- [ ] 验证 checkpoint 不含模型 Key，业务审批与题库写入不依赖 checkpoint 内部字段。
+
+---
+
+## Milestone B：Agent 管理对话 MVP（v0.2.0）
+
+### B1. 共享领域操作与持久化
+
+**Files:**
+- `moneyToTip/mtt/corpus/maintenance.py`
+- `moneyToTip/mtt/agent.py`
+- `moneyToTip/mtt/agent_runtime/`
+
+- [ ] 下沉 CLI 通用题库操作，CLI 与 Console 工具共用同一领域接口。
+- [ ] 创建 session/message/run/step/approval/artifact 等表、索引和唯一约束。
+- [ ] 实现消息 `(session_id, client_message_id)` 幂等和 owner 隔离。
+- [ ] 抽象模型结构化输出/工具调用/用量；保持现有“问 AI”行为。
+
+### B2. Worker、状态机与 SSE
+
+- [ ] 实现 queued/running/waiting_approval/succeeded/failed/cancelled。
+- [ ] 实现数据库队列、`FOR UPDATE SKIP LOCKED`、租约、心跳、取消和崩溃接管。
+- [ ] Compose 增加 `moneytotip-agent-worker` 与健康检查。
+- [ ] 实现会话/消息/Run API、事件落库和 `Last-Event-ID` 重放。
+- [ ] 验证 API/worker 重启不丢任务、不重复副作用；学习 API 不受模型故障影响。
+
+### B3. Console 对话与任务中心
+
+**Files:**
+- `moneyToTipConsole/src/pages/agent/`
+- `moneyToTipConsole/src/App.tsx`
+- `moneyToTipConsole/src/routes.tsx`
+
+- [ ] 新增会话列表、消息、流式状态、停止、重连、失败重试和模式选择。
+- [ ] 新增任务列表/详情、子任务、进度、取消/重试和通知 Badge。
+- [ ] 增加模型服务状态与结构化输出/工具调用连接测试。
+- [ ] 增加基础 Run 审计、token 用量和真实资源链接。
+- [ ] 完成 loading/empty/error/retry、移动端 Drawer 和 Console 生产构建。
+
+### B4. 题库工具与审批闭环
+
+- [ ] 接入 banks/questions/categories/transfer 只读与 pending 起草工具。
+- [ ] 实现 R0–R3 策略、严格参数、owner 校验、diff 和 payload hash 审批。
+- [ ] 实现修改/暂停、导入预览/应用和导出 artifact。
+- [ ] Console 审批卡片只在真实提交后显示已保存。
+
+**MVP E2E：** 管理员登录 → 列出题库 → 对话创建 pending → 审批 active → 搜索可见 → 导出 JSON → 刷新恢复会话与任务。
+
+**v0.2.0 发布门禁：** 后端/Console 全测与构建通过，核心 E2E 通过，worker 重启恢复通过，README 和运维文档完整。
+
+---
+
+## Milestone C：记忆与上下文（v0.3.0）
+
+- [ ] 实现最近消息、摘要覆盖边界、工作集 artifact 化和预算裁剪。
+- [ ] 实现固定题库、显式偏好、pending 建议、version 乐观锁和使用快照。
+- [ ] 实现偏好编辑、停用、忘记和使用轨迹；删除后不再进入提示词。
+- [ ] 验证冲突优先级、跨用户隔离、敏感信息拒绝和摘要约束不丢失。
+- [ ] 完成 Console 记忆页及“为什么记住/这次用了哪些记忆”。
+
+**完成条件：** 新会话能使用明确偏好；本次指令可临时覆盖；推测未确认不生效；删除不复活。
+
+---
+
+## Milestone D：资料解析与候选题库（v0.3.0）
+
+### D1. 单 URL 与上传文档
+
+- [ ] 实现 Markdown/TXT/HTML/PDF/DOCX ParserAdapter 与统一 Block IR。
+- [ ] 实现上传/URL 安全、raw hash、DocumentVersion、质量报告和不可变版本。
+- [ ] 实现结构分块、ChunkBlock、locator、FTS/trigram 和可选 pgvector embedding。
+- [ ] 将 capture 501 骨架接到真实任务；OCR 未启用时明确 needs_ocr。
+
+### D2. 资料库 UI
+
+- [ ] 实现上传、URL、文档列表、原文/Block/Chunk、质量和版本页面。
+- [ ] 实现检索测试、重新解析、artifact 下载和引用定位。
+- [ ] 实现 SSRF、XML/zip bomb、超限和跨 owner 访问测试。
+
+### D3. 候选生成与审核
+
+- [ ] 实现证据片段、结构化候选、确定性校验、quote 回查和查重。
+- [ ] 实现候选编辑、接受、拒绝、批量接受为 pending 与报告。
+- [ ] 将 generate 501 骨架接入真实任务；自由出题标待人工核实。
+- [ ] 完成候选与证据并排 UI、主题覆盖和真实 question IDs。
+
+**文档 E2E：** 上传固定中文文档 → 解析 → 检索 → 生成 → 编辑/接受 → pending → 导出证据完整。
+
+---
+
+## Milestone E：MySQL 有限爬取长任务（v0.3.0）
+
+### E1. CrawlJob 与 worker
+
+- [ ] 创建 crawljob/crawlpage/documentset 与 `(job_id,url_hash)` 唯一约束。
+- [ ] 实现 seed、host/path、include/exclude、页数/深度/字节/并发计划与 plan_hash。
+- [ ] Scrapy 独立运行，启用 robots、AutoThrottle 和持久化 frontier。
+- [ ] 实现暂停/恢复/取消、心跳、partial、失败页重试和 worker 重启对账。
+- [ ] Playwright 仅对允许范围内 `needs_render` 页面启用。
+
+### E2. MySQL 题库场景
+
+- [ ] Agent 先确认版本、题量、题型和章节范围，再启动计划。
+- [ ] 按实际手册目录做主题配额，不按页面顺序机械出题。
+- [ ] 候选记录 MySQL 版本、页面 URL、DocumentVersion、Block locator 和证据。
+- [ ] 同名题库选择、查重、候选审核和 pending 入队遵循审批策略。
+
+### E3. 爬取 UI 与验收
+
+- [ ] 实现爬取向导、真实进度、当前 URL、失败原因、暂停/恢复和文档集合。
+- [ ] 固定样本站验证范围、预算、robots、429/503、取消和恢复。
+- [ ] 爬取期间学习 API 正常，用户可查询进度和进行轻量聊天。
+
+**MySQL E2E：** 指定版本手册样本 → 有限爬取 → 暂停/恢复 → 多主题候选 → 审核 pending；partial 和覆盖报告真实可见。
+
+---
+
+## Milestone F：定时任务与发布加固（v0.4.0）
+
+### F1. 定时与刷新
+
+- [ ] 实现 job/jobrun、cron/IANA 时区、未来 3 次预览、暂停和立即执行。
+- [ ] 实现 `(job_id,scheduled_for)` 防重、misfire、租约接管和等待审批。
+- [ ] 支持 agent_prompt、research_refresh、bank_export；通知进入任务中心。
+- [ ] 定时记忆支持跟随当前/固定创建时版本；每次 JobRun 记录快照。
+- [ ] 资料刷新使用 ETag/hash，只创建变化版本，不自动修改 active 题。
+
+### F2. 管理、配额与审计
+
+- [ ] 完成工具开关、用户/全局配额、站点 allowlist 和策略 dry-run。
+- [ ] 完成模型/搜索/抓取/存储用量与脱敏审计报告。
+- [ ] 评估多模型 profile；没有服务端秘密加密与轮换前不开放 UI 存 Key。
+- [ ] 可选接入 OCR、Rerank、浏览器服务和外部通知，不作为核心发布阻塞项。
+
+### F3. 发布验收
+
+- [ ] 后端、Console、新库/备份恢复、核心/文档/爬取/调度 E2E 全部通过。
+- [ ] 验证模型、搜索、embedding、worker 分别故障时的降级与学习主流程。
+- [ ] 完成 prompt injection、SSRF、敏感日志、幂等和跨 owner 安全测试。
+- [ ] 更新 README、环境变量、seed、备份恢复、worker 运维和发布说明。
+- [ ] 检查 Git 无 Key、token、数据库、原始文档、artifacts 或导出产物。
+
+## 4. 每阶段共同完成定义
+
+- 测试先于实现覆盖关键失败路径，且实际执行通过。
+- 新表、约束和索引使用 Alembic；读写明确提交或回滚。
+- 工具只有服务端提交成功才能对 UI 返回成功；部分失败如实呈现。
+- 新数据有 owner 约束和归属测试；模型输出不能扩大权限。
+- Console 覆盖加载、空态、错误、重试、刷新恢复和移动布局。
+- 文档与真实行为一致；未执行的验收保持未勾选。
+
+## 5. 当前立即执行项
+
+按顺序进入：
+
+1. **A1 Compose + Postgres/pgvector + 依赖**。
+2. **A2 Fresh schema + seed + pg_dump/restore + Postgres 测试**。
+3. **B1/B2 Agent Runtime + worker + SSE**。
+4. **B3/B4 Console 管理对话闭环**。
+
+搜索供应商、OCR 和完整模型秘密管理不阻塞 A/B 阶段。
