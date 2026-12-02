@@ -68,13 +68,13 @@
 - `moneyToTip/mtt/alembic/versions/`
 - `moneyToTip/tests/`
 
-- [ ] 用 Alembic 建立 Postgres baseline，不执行 SQLite 测试数据 ETL。
-- [ ] 提供独立、幂等的开发账号/示例题 seed 命令；凭证由用户终端持有。
-- [ ] Postgres 备份使用 `pg_dump` custom format，实际执行 `pg_restore` 演练。
-- [ ] CI/集成测试使用 Postgres + pgvector；保留旧 SQLite 版本兼容测试与 Anki 读取测试。
-- [ ] 验证序列、UTC、外键、事务、现有复习幂等与排期语义。
+- [x] 用 Alembic 建立 Postgres baseline，不执行 SQLite 测试数据 ETL。
+- [x] 提供独立、幂等的开发账号/示例题 seed 命令；凭证由用户终端持有。
+- [x] Postgres 备份使用 `pg_dump` custom format，实际执行 `pg_restore` 演练。
+- [x] CI/集成测试使用 Postgres + pgvector；保留旧 SQLite 版本兼容测试与 Anki 读取测试。
+- [x] 验证序列、UTC、外键、事务、现有复习幂等与排期语义。
 
-**完成条件：** 全新 Postgres 可初始化、seed、备份、恢复并通过现有后端测试；没有声称旧数据被迁移。
+**完成条件（2026-12-03 已达成）：** `0004_postgres_baseline` 全新初始化成功，扩展可用；seed 两次返回相同 question IDs；隔离 Postgres 全套测试 **100 项通过**；pg_dump 实际恢复出版本、1 个管理员、1 个示例题库和 3 道 active 示例题。Compose API 已切换新库，旧 SQLite SHA-256 不变。备份目录在 `mt-data`，测试数据库与 dump 均未进入 Git。
 
 ### A3. LangGraph checkpoint 边界
 
@@ -237,8 +237,8 @@
 按顺序进入：
 
 1. **[已完成] A1 Compose + Postgres/pgvector + 依赖**。
-2. **[下一步] A2 Fresh schema + seed + pg_dump/restore + Postgres 测试**。
-3. B1/B2 Agent Runtime + worker + SSE。
+2. **[已完成] A2 Fresh schema + seed + pg_dump/restore + Postgres 测试**。
+3. **[下一步] B1/B2 Agent Runtime + worker + SSE**。
 4. B3/B4 Console 管理对话闭环。
 
 搜索供应商、OCR 和完整模型秘密管理不阻塞 A/B 阶段。

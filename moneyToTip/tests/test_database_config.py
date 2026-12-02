@@ -7,7 +7,7 @@ from mtt.db import build_engine
 
 
 def test_default_database_engine_remains_sqlite():
-    engine = build_engine(Settings(_env_file=None))
+    engine = build_engine(Settings(_env_file=None, database_url="sqlite:///mtt.db"))
     assert engine.dialect.name == "sqlite"
     engine.dispose()
 

@@ -49,8 +49,13 @@ def run_migrations() -> None:
     tables = set(inspect(engine).get_table_names())
     config = _alembic_config()
     if "alembic_version" not in tables and "user" not in tables:
-        SQLModel.metadata.create_all(engine)
-        command.stamp(config, "head")
+        if engine.dialect.name == "postgresql":
+            # 旧 SQLite 历史版本只作为基线标记，不迁移其测试数据；0004 负责 fresh schema。
+            command.stamp(config, "0003_user_preferences")
+            command.upgrade(config, "head")
+        else:
+            SQLModel.metadata.create_all(engine)
+            command.stamp(config, "head")
         return
     if "alembic_version" not in tables:
         command.stamp(config, "0001_baseline")
@@ -63,7 +68,9 @@ def init_db() -> None:
 
 
 def _migrate() -> None:
-    """补充早期非版本化字段，并把存量题目归入默认题库。"""
+    """SQLite legacy 补充；Postgres 仅走 Alembic，不执行 PRAGMA。"""
+    if engine.dialect.name == "postgresql":
+        return
     from sqlmodel import select
 
     from mtt.corpus.models import Question

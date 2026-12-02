@@ -6,7 +6,9 @@
 
 import json
 import math
+import os
 import sqlite3
+import subprocess
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
@@ -312,8 +314,8 @@ def import_data(session: Session, owner_id: int, payload: dict) -> dict:
     }
 
 
-def wipe_data(session: Session, owner_id: int) -> None:
-    """清除当前用户的全部业务数据，保留用户账户和登录令牌。"""
+def clear_business_data(session: Session, owner_id: int) -> None:
+    """按外键依赖清理业务数据；调用方决定事务边界。"""
     models = (
         (ReviewLog, "user_id"),
         (QuestionState, "user_id"),
@@ -321,13 +323,26 @@ def wipe_data(session: Session, owner_id: int) -> None:
         (ImportTask, "owner_id"),
         (Question, "owner_id"),
         (Plan, "owner_id"),
-        (Category, "owner_id"),
         (MaterialUnit, "owner_id"),
         (QuestionBank, "owner_id"),
     )
     for model, column_name in models:
         for row in _owned(session, model, owner_id, column_name):
             session.delete(row)
+    categories = _owned(session, Category, owner_id, "owner_id")
+    # 分类自引用在 PostgreSQL 下逐行删除会撞到父键；同一事务先解除再删除。
+    for category in categories:
+        category.parent_id = None
+        session.add(category)
+    session.flush()
+    for category in categories:
+        session.delete(category)
+    session.flush()
+
+
+def wipe_data(session: Session, owner_id: int) -> None:
+    """清除当前用户的全部业务数据，保留用户账户和登录令牌。"""
+    clear_business_data(session, owner_id)
     session.commit()
 
 
@@ -338,12 +353,15 @@ def _backup_dir() -> Path:
 
 
 def _prune_backups(keep: int = 30) -> None:
-    backups = sorted(_backup_dir().glob("mtt-*.db"), reverse=True)
+    backups = sorted(
+        [*_backup_dir().glob("mtt-*.db"), *_backup_dir().glob("mtt-*.dump")],
+        reverse=True,
+    )
     for path in backups[keep:]:
         path.unlink(missing_ok=True)
 
 
-def create_backup() -> str:
+def _create_sqlite_backup(stamp: str) -> str:
     """使用 SQLite 在线备份 API，避免直接复制正在写入的数据库文件。"""
     database = engine.url.database
     if not database:
@@ -351,19 +369,53 @@ def create_backup() -> str:
     source_path = Path(database).resolve()
     if not source_path.exists():
         raise ValueError("数据库文件不存在")
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     target = (_backup_dir() / f"mtt-{stamp}.db").resolve()
     with closing(sqlite3.connect(source_path)) as source:
         with closing(sqlite3.connect(target)) as destination:
             source.backup(destination)
-    _prune_backups()
     return str(target)
+
+
+def _create_postgres_backup(stamp: str) -> str:
+    """pg_dump 密码只经环境传递，不出现在进程参数或仓库文件中。"""
+    url = engine.url
+    target = (_backup_dir() / f"mtt-{stamp}.dump").resolve()
+    command = [
+        "pg_dump", "--format=custom", "--no-owner", "--file", str(target),
+        "--host", url.host or "127.0.0.1", "--port", str(url.port or 5432),
+        "--username", url.username or "postgres", "--dbname", url.database or "postgres",
+    ]
+    env = os.environ.copy()
+    if url.password:
+        env["PGPASSWORD"] = url.password
+    if "sslmode" in url.query:
+        env["PGSSLMODE"] = url.query["sslmode"]
+    try:
+        subprocess.run(command, env=env, check=True, capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        target.unlink(missing_ok=True)
+        if isinstance(exc, FileNotFoundError):
+            raise ValueError("PostgreSQL 备份需要安装 pg_dump") from exc
+        detail = getattr(exc, "stderr", None) or str(exc)
+        raise ValueError(f"PostgreSQL 备份失败：{detail[-500:]}") from exc
+    return str(target)
+
+
+def create_backup() -> str:
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    if engine.dialect.name == "postgresql":
+        path = _create_postgres_backup(stamp)
+    else:
+        path = _create_sqlite_backup(stamp)
+    _prune_backups()
+    return path
 
 
 def auto_backup() -> str | None:
     """当天没有任何备份时创建一份；每次调用只保留最近 30 份。"""
     today = datetime.now().strftime("%Y%m%d")
-    if any(_backup_dir().glob(f"mtt-{today}-*.db")):
+    existing = [*_backup_dir().glob(f"mtt-{today}-*.db"), *_backup_dir().glob(f"mtt-{today}-*.dump")]
+    if existing:
         _prune_backups()
         return None
     return create_backup()

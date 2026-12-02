@@ -17,7 +17,9 @@ uv run pytest                # 跑测试
 
 数据库使用 Alembic 版本化迁移。全新安装直接创建当前结构；旧库在启动或执行 `mtt init-db` 时自动升级，随后执行每日自动备份。
 
-Agent A1 的 `mtt.db.build_engine()` 同时支持 SQLite 与 `postgresql+psycopg` URL；Postgres 可配置 `MTT_DB_POOL_SIZE`、`MTT_DB_MAX_OVERFLOW`、`MTT_DB_POOL_TIMEOUT_SECONDS`、`MTT_DB_STATEMENT_TIMEOUT_MS` 和 `MTT_DB_POOL_PRE_PING`，并强制会话 UTC。A1 默认仍使用 SQLite，A2 fresh schema 验收后才切换主库。
+Agent A2 的 `mtt.db.build_engine()` 同时支持 SQLite 与 `postgresql+psycopg` URL；Postgres 可配置 `MTT_DB_POOL_SIZE`、`MTT_DB_MAX_OVERFLOW`、`MTT_DB_POOL_TIMEOUT_SECONDS`、`MTT_DB_STATEMENT_TIMEOUT_MS` 和 `MTT_DB_POOL_PRE_PING`，并强制会话 UTC。Docker Compose 已切换至全新 `0004_postgres_baseline`，未迁移 SQLite 测试数据；本地非 Docker 默认仍使用 SQLite。
+
+开发初始化统一使用 `uv run mtt seed-dev admin`：命令会自行建表/迁移，幂等创建管理员和 3 道示例题。重复执行不重置密码、不重复建题；省略密码时仅在终端输出新账号的初始密码。
 
 ## Agent 题库 CLI + Skill
 

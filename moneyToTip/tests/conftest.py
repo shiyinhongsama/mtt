@@ -2,9 +2,11 @@ import os
 import secrets
 import tempfile
 
-# 必须在导入 mtt 之前设置测试数据库
+# 必须在导入 mtt 之前设置测试数据库；默认 SQLite，也可用 Postgres 服务跑全套测试。
 _tmp = tempfile.mkdtemp(prefix="mtt-test-")
-os.environ["MTT_DATABASE_URL"] = "sqlite:///" + os.path.join(_tmp, "test.db")
+os.environ["MTT_DATABASE_URL"] = os.environ.get(
+    "MTT_TEST_POSTGRES_URL", "sqlite:///" + os.path.join(_tmp, "test.db")
+)
 os.environ["MTT_DATA_DIR"] = os.path.join(_tmp, "data")
 
 import pytest

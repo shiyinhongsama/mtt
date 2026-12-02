@@ -7,12 +7,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from mtt.corpus.models import Category, Question
 from mtt.db import get_session
 from mtt.deps import get_current_user
-from mtt.identity.models import ApiToken, User
+from mtt.identity.models import ApiToken, User, UserPreference
 from mtt.identity.service import create_token, create_user, verify_password
-from mtt.schedule.models import QuestionState, ReviewLog
 
 router = APIRouter(prefix="/identity", tags=["identity"])
 
@@ -138,9 +136,10 @@ def delete_user(user_id: int, admin: User = Depends(require_admin),
     user = session.get(User, user_id)
     if user is None:
         raise HTTPException(404, "user not found")
-    for model, col in ((Question, Question.owner_id), (Category, Category.owner_id),
-                       (QuestionState, QuestionState.user_id),
-                       (ReviewLog, ReviewLog.user_id), (ApiToken, ApiToken.user_id)):
+    from mtt.data.service import clear_business_data
+
+    clear_business_data(session, user_id)
+    for model, col in ((ApiToken, ApiToken.user_id), (UserPreference, UserPreference.user_id)):
         for row in session.exec(select(model).where(col == user_id)).all():
             session.delete(row)
     session.delete(user)

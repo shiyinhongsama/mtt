@@ -55,6 +55,32 @@ def user_create(username: str, password: str | None = None,
     typer.echo(f"api token: {token}")
 
 
+@app.command(name="seed-dev")
+def seed_dev(username: str = typer.Argument("admin"), password: str | None = None,
+             with_samples: bool = True) -> None:
+    """幂等创建开发管理员与示例题；已有账号不会重置密码或重复建题。"""
+    from mtt.identity.models import User
+    from mtt.identity.onboarding import create_sample
+
+    init_db()
+    generated = password is None
+    password = password or secrets.token_urlsafe(12)
+    with Session(engine) as session:
+        user = session.exec(select(User).where(User.username == username)).first()
+        created = user is None
+        if user is None:
+            user, _ = create_user(session, username, password=password, role="admin")
+        elif user.role != "admin":
+            raise typer.BadParameter(f"user '{username}' exists and is not an admin")
+        sample = create_sample(user, session) if with_samples else None
+        result = {"ok": True, "created": created,
+                  "user": {"id": user.id, "username": user.username, "role": user.role},
+                  "sample": sample}
+    typer.echo(json.dumps(result, ensure_ascii=False))
+    if generated:
+        typer.echo(f"initial password: {password}", err=True)
+
+
 @app.command(name="token-create")
 def token_create(username: str) -> None:
     """给已有账户签发一个新 API token（旧 token 仍然有效，可单独吊销）。"""

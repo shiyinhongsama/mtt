@@ -22,9 +22,12 @@ RUN npm run build
 FROM python:3.12-slim
 
 # tzdata：'今日'按本地时区统计（zoneinfo 需要时区数据库）
-RUN apt-get update && apt-get install -y --no-install-recommends tzdata \
+# PIP_INDEX_URL / UV_INDEX_URL 可在慢网络构建时通过 --build-arg 指定镜像。
+ARG PIP_INDEX_URL=https://pypi.org/simple
+ARG UV_INDEX_URL=https://pypi.org/simple
+RUN apt-get update && apt-get install -y --no-install-recommends tzdata postgresql-client \
     && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir uv
+    && pip install --no-cache-dir --timeout 120 --retries 5 --index-url "$PIP_INDEX_URL" uv
 
 ENV TZ=Asia/Shanghai \
     PYTHONUNBUFFERED=1 \
@@ -38,7 +41,7 @@ COPY moneyToTip/pyproject.toml moneyToTip/uv.lock moneyToTip/README.md ./
 COPY moneyToTip/mtt ./mtt
 # 产品主页落地页：mtt.main 启动时探测 ./web，缺失会静默回退到 PWA 首页
 COPY moneyToTip/web ./web
-RUN UV_HTTP_TIMEOUT=120 uv sync --no-dev --frozen
+RUN UV_HTTP_TIMEOUT=120 UV_INDEX_URL="$UV_INDEX_URL" uv sync --no-dev --frozen
 
 # 前端构建产物（服务端自动探测 ../moneyToTipApp/dist 与 ../moneyToTipConsole/dist）
 COPY --from=webapp /build/dist /app/moneyToTipApp/dist

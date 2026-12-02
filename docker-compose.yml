@@ -10,13 +10,13 @@
 #   http://localhost:8000/console/  管理端（账号密码登录）
 #
 # 常用维护命令：
-#   docker compose exec moneytotip uv run --no-sync mtt user-create shiyinhong --admin   # 建管理员
+#   docker compose exec moneytotip uv run --no-sync mtt seed-dev admin   # 幂等建管理员与示例题
 #   docker compose exec moneytotip uv run --no-sync mtt question-import /app/data/x.json # 导题（先把文件放进数据卷）
 #   docker compose down            # 停止（数据保留在卷里）
 #   docker compose up -d           # 再启动
 
 services:
-  # A1：PostgreSQL/pgvector 基线；A2 完成 fresh schema 后 API 才切换主库。
+  # A2：API 使用全新的 PostgreSQL 主库；旧 SQLite 仅保留在 mt-data 中。
   db:
     image: pgvector/pgvector:pg17
     container_name: mtt-db
@@ -39,13 +39,18 @@ services:
     restart: unless-stopped
 
   moneytotip:
-    build: .
+    build:
+      context: .
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+        UV_INDEX_URL: ${UV_INDEX_URL:-https://pypi.org/simple}
     image: moneytotip:latest
     container_name: moneytotip
     ports:
       - "8000:8000"
     environment:
       TZ: Asia/Shanghai
+      MTT_DATABASE_URL: postgresql+psycopg://${MTT_POSTGRES_USER}:${MTT_POSTGRES_PASSWORD}@db:5432/${MTT_POSTGRES_DB}
       # 模型 BYOK：在 .env 里定义这两个变量即可（OpenAI 兼容接口）
       MTT_MODEL_API_KEY: ${MTT_MODEL_API_KEY:-}
       MTT_MODEL_BASE_URL: ${MTT_MODEL_BASE_URL:-https://api.minimaxi.com/v1}

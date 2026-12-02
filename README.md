@@ -129,10 +129,10 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-创建管理员并获取初始凭证：
+创建管理员和示例题（幂等，已有账号不会重置密码或重复建题）：
 
 ```bash
-docker compose exec moneytotip uv run --no-sync mtt user-create admin --admin
+docker compose exec moneytotip uv run --no-sync mtt seed-dev admin
 ```
 
 | 入口 | 地址 | 当前登录方式 |
@@ -142,18 +142,20 @@ docker compose exec moneytotip uv run --no-sync mtt user-create admin --admin
 | 🛠️ 管理后台 | http://localhost:8000/console/ | 管理员账号密码 |
 | ❤️ 健康检查 | http://localhost:8000/health | 无需登录 |
 
-当前学习数据持久化在 Docker 卷 `mt-data`；删除容器不会删除学习数据。Agent A1 新增的 PostgreSQL/pgvector 使用独立卷 `mt-pgdata`，A2 fresh schema 完成前 API 仍使用 SQLite，不会自动迁移或删除旧库。
+当前学习数据持久化在 PostgreSQL 卷 `mt-pgdata`；旧 SQLite、文档 artifacts 与备份保留在 `mt-data`。删除容器不会删除这些卷。A2 已完成全新 Postgres baseline，未迁移或删除旧 SQLite 测试数据。
 
-### PostgreSQL + pgvector（Agent A1）
+### PostgreSQL + pgvector（Agent A2）
 
-Compose 提供 `db` 服务，镜像为 `pgvector/pgvector:pg17`，数据库端口仅绑定 `127.0.0.1`。`.env` 必须设置 `MTT_POSTGRES_PASSWORD`，该文件已被 Git 忽略；`.env.example` 仅为本地假示例。
+Compose 的 `moneytotip` 服务通过 `postgresql+psycopg` 连接 `db` 服务（`pgvector/pgvector:pg17`），数据库端口仅绑定 `127.0.0.1`。`.env` 必须设置 `MTT_POSTGRES_PASSWORD`，该文件已被 Git 忽略；`.env.example` 仅为本地假示例。
 
 ```bash
 # 查看 db 与应用健康状态
 docker compose ps
 
-# 连接参数由 Settings 提供：pool_pre_ping、连接池、UTC 与 statement timeout
-# 默认主库仍为 SQLite；A2 才切换到 postgresql+psycopg URL
+# 查看 fresh schema 版本
+docker compose exec db psql -U mtt -d moneytotip \
+  -c 'SELECT version_num FROM alembic_version;'
+# 期望：0004_postgres_baseline
 ```
 
 停止与恢复：
@@ -337,6 +339,8 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 **2026-12-01 Agent CLI + Skill 交付**：新增 `mtt agent` JSON 命令与 `mtt-question-bank` Skill；后端 **95 项**测试通过，Docker 内实际完成 banks / search / export 验收，Python 题库 12 道可检索、可导出为可再导入 JSON。Skill 已链接到本机 `~/.agents/skills/`。
 
 **2026-12-02 Agent A1 基线交付**：新增 healthy 的 `pgvector/pgvector:pg17` 服务与 `mt-pgdata` 卷，锁定 LangGraph/checkpoint-postgres/psycopg/pgvector 依赖；Postgres 连接池、UTC 和 statement timeout 配置完成。vector 0.8.7 / pg_trgm 1.6 实测可用，后端 **98 项**测试（含真实 Postgres 连接）通过，旧 SQLite 哈希未变。A1 尚未切换 API 主库，下一步为 A2 fresh schema 与备份恢复。
+
+**2026-12-03 Agent A2 交付**：`0004_postgres_baseline` 已在全新 Postgres 建库并启用 vector/pg_trgm；`seed-dev` 幂等创建管理员与 3 道示例题，Postgres 隔离测试 **100 项**通过。备份已切换为 pg_dump custom format，并实际恢复出 1 个管理员、1 个示例题库、3 道 active 示例题。Compose API 已切换至新 Postgres，旧 SQLite 哈希未变。
 
 ## 🗺️ 路线图
 

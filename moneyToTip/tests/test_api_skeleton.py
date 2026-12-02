@@ -48,7 +48,8 @@ def test_startup_initializes_memory_schema_and_backup(client):
     assert {"due_at", "stability_days", "interval_minutes", "algorithm_version"} <= columns
     with engine.connect() as conn:
         version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert version == "0003_user_preferences"
+    assert version == "0004_postgres_baseline"
     stamp = datetime.now().strftime("%Y%m%d")
-    backups = list((Path(settings.data_dir) / "backups").glob(f"mtt-{stamp}-*.db"))
+    suffix = "dump" if engine.dialect.name == "postgresql" else "db"
+    backups = list((Path(settings.data_dir) / "backups").glob(f"mtt-{stamp}-*.{suffix}"))
     assert backups and all(path.stat().st_size > 0 for path in backups)
