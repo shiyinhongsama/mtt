@@ -17,6 +17,8 @@ uv run pytest                # 跑测试
 
 数据库使用 Alembic 版本化迁移。全新安装直接创建当前结构；旧库在启动或执行 `mtt init-db` 时自动升级，随后执行每日自动备份。
 
+Agent A1 的 `mtt.db.build_engine()` 同时支持 SQLite 与 `postgresql+psycopg` URL；Postgres 可配置 `MTT_DB_POOL_SIZE`、`MTT_DB_MAX_OVERFLOW`、`MTT_DB_POOL_TIMEOUT_SECONDS`、`MTT_DB_STATEMENT_TIMEOUT_MS` 和 `MTT_DB_POOL_PRE_PING`，并强制会话 UTC。A1 默认仍使用 SQLite，A2 fresh schema 验收后才切换主库。
+
 ## Agent 题库 CLI + Skill
 
 AI Agent 通过 `mtt agent` 维护题库，不直接访问数据库。所有管理命令使用 JSON 输出并校验账号归属；新题默认待确认，有学习历史的题通过暂停保留历史。

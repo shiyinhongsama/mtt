@@ -53,12 +53,12 @@
 - `moneyToTip/pyproject.toml`
 - `moneyToTip/mtt/config.py`
 
-- [ ] 增加固定 major 的 Postgres + pgvector `db` 服务、`mt-pgdata` 卷和健康门禁。
-- [ ] 增加 `psycopg`、pgvector、LangGraph、Postgres checkpointer 依赖并锁定版本。
-- [ ] 配置 `postgresql+psycopg` 连接、池、`pool_pre_ping`、UTC 和语句超时。
-- [ ] API/worker 凭证只来自未提交环境；旧 `mt-data` 与 SQLite 文件保留。
+- [x] 增加固定 major 的 Postgres + pgvector `db` 服务、`mt-pgdata` 卷和健康门禁。
+- [x] 增加 `psycopg`、pgvector、LangGraph、Postgres checkpointer 依赖并锁定版本。
+- [x] 配置 `postgresql+psycopg` 连接、池、`pool_pre_ping`、UTC 和语句超时。
+- [x] API/worker 凭证只来自未提交环境；旧 `mt-data` 与 SQLite 文件保留。
 
-**验收：** 新 Compose 服务 healthy；扩展 `vector`、`pg_trgm` 可创建；旧 SQLite 文件未被修改。
+**验收（2026-12-02 已完成）：** `mtt-db` 与应用均 healthy；vector 0.8.7 / pg_trgm 1.6 可创建；Postgres 引擎 UTC/30s timeout 集成测试通过；完整后端 98 项测试通过；旧 SQLite SHA-256 前后不变。A1 仅建立基础设施，API 主库尚未切换。
 
 ### A2. Fresh schema、备份与测试
 
@@ -236,9 +236,9 @@
 
 按顺序进入：
 
-1. **A1 Compose + Postgres/pgvector + 依赖**。
-2. **A2 Fresh schema + seed + pg_dump/restore + Postgres 测试**。
-3. **B1/B2 Agent Runtime + worker + SSE**。
-4. **B3/B4 Console 管理对话闭环**。
+1. **[已完成] A1 Compose + Postgres/pgvector + 依赖**。
+2. **[下一步] A2 Fresh schema + seed + pg_dump/restore + Postgres 测试**。
+3. B1/B2 Agent Runtime + worker + SSE。
+4. B3/B4 Console 管理对话闭环。
 
 搜索供应商、OCR 和完整模型秘密管理不阻塞 A/B 阶段。

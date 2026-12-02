@@ -1,6 +1,6 @@
 # 忙里偷题 · Docker Compose
 # 用法：
-#   cp moneyToTip/.env .env        # 模型 BYOK（可选，不配则「问 AI」不可用，其余功能正常）
+#   cp .env.example .env        # 设置本地 Postgres 密码与可选模型 BYOK
 #   docker compose up -d --build
 #   docker compose logs -f
 #
@@ -16,6 +16,28 @@
 #   docker compose up -d           # 再启动
 
 services:
+  # A1：PostgreSQL/pgvector 基线；A2 完成 fresh schema 后 API 才切换主库。
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: mtt-db
+    environment:
+      POSTGRES_DB: ${MTT_POSTGRES_DB:-moneytotip}
+      POSTGRES_USER: ${MTT_POSTGRES_USER:-mtt}
+      POSTGRES_PASSWORD: ${MTT_POSTGRES_PASSWORD:?Set MTT_POSTGRES_PASSWORD in .env}
+      TZ: Asia/Shanghai
+    # 仅暴露给本机集成测试；正式环境不应对局域网开放数据库端口。
+    ports:
+      - "127.0.0.1:${MTT_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - mt-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
   moneytotip:
     build: .
     image: moneytotip:latest
@@ -29,8 +51,12 @@ services:
       MTT_MODEL_BASE_URL: ${MTT_MODEL_BASE_URL:-https://api.minimaxi.com/v1}
       MTT_MODEL_NAME: ${MTT_MODEL_NAME:-MiniMax-M3.1-Flash}
     volumes:
-      - mt-data:/app/data          # sqlite 数据库 + 每日备份
+      - mt-data:/app/data          # 旧 SQLite、文档 artifacts 与备份（A1 不修改）
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   mt-data:
+  mt-pgdata:

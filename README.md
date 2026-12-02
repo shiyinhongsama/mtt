@@ -124,6 +124,8 @@ interval = -S × ln(0.85)
 ```bash
 git clone https://github.com/shiyinhongsama/mtt.git
 cd mtt
+cp .env.example .env
+# 编辑 .env，设置本地 MTT_POSTGRES_PASSWORD；模型 BYOK 可选
 docker compose up -d --build
 ```
 
@@ -140,7 +142,21 @@ docker compose exec moneytotip uv run --no-sync mtt user-create admin --admin
 | 🛠️ 管理后台 | http://localhost:8000/console/ | 管理员账号密码 |
 | ❤️ 健康检查 | http://localhost:8000/health | 无需登录 |
 
-数据持久化在 Docker 卷 `mt-data`；删除容器不会删除学习数据。停止与恢复：
+当前学习数据持久化在 Docker 卷 `mt-data`；删除容器不会删除学习数据。Agent A1 新增的 PostgreSQL/pgvector 使用独立卷 `mt-pgdata`，A2 fresh schema 完成前 API 仍使用 SQLite，不会自动迁移或删除旧库。
+
+### PostgreSQL + pgvector（Agent A1）
+
+Compose 提供 `db` 服务，镜像为 `pgvector/pgvector:pg17`，数据库端口仅绑定 `127.0.0.1`。`.env` 必须设置 `MTT_POSTGRES_PASSWORD`，该文件已被 Git 忽略；`.env.example` 仅为本地假示例。
+
+```bash
+# 查看 db 与应用健康状态
+docker compose ps
+
+# 连接参数由 Settings 提供：pool_pre_ping、连接池、UTC 与 statement timeout
+# 默认主库仍为 SQLite；A2 才切换到 postgresql+psycopg URL
+```
+
+停止与恢复：
 
 ```bash
 docker compose down
@@ -319,6 +335,8 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 **2026-12-01 Docker Compose 旧库升级修复**：`0002_memory_state` 现在会先清理引用待删除列的历史索引，避免 Alembic 重建表时重新创建 `ix_questionstate_due_date`；新增旧索引回归测试，后端 **91 项**测试通过。真实数据卷副本及原数据卷均升级至 `0003_user_preferences`，记录数保持不变，容器健康检查通过。
 
 **2026-12-01 Agent CLI + Skill 交付**：新增 `mtt agent` JSON 命令与 `mtt-question-bank` Skill；后端 **95 项**测试通过，Docker 内实际完成 banks / search / export 验收，Python 题库 12 道可检索、可导出为可再导入 JSON。Skill 已链接到本机 `~/.agents/skills/`。
+
+**2026-12-02 Agent A1 基线交付**：新增 healthy 的 `pgvector/pgvector:pg17` 服务与 `mt-pgdata` 卷，锁定 LangGraph/checkpoint-postgres/psycopg/pgvector 依赖；Postgres 连接池、UTC 和 statement timeout 配置完成。vector 0.8.7 / pg_trgm 1.6 实测可用，后端 **98 项**测试（含真实 Postgres 连接）通过，旧 SQLite 哈希未变。A1 尚未切换 API 主库，下一步为 A2 fresh schema 与备份恢复。
 
 ## 🗺️ 路线图
 

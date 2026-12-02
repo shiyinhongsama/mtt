@@ -4,6 +4,7 @@
 - 排期算法可切换：simple（默认，冷启动友好）→ fsrs（数据齐备后，R-schedule-04/05）
 """
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,13 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///mtt.db"
     data_dir: str = "./data"
+
+    # PostgreSQL 连接（A1 保持默认 SQLite；A2 完成 baseline 后再切换生产默认值）
+    db_pool_size: int = Field(default=10, ge=1, le=100)
+    db_max_overflow: int = Field(default=20, ge=0, le=100)
+    db_pool_timeout_seconds: int = Field(default=30, ge=1, le=300)
+    db_statement_timeout_ms: int = Field(default=30_000, ge=0)
+    db_pool_pre_ping: bool = True
 
     # BYOK：模型 Key 全局配置，不写死在代码里，可随时更换（R-data-04）
     model_api_key: str = ""

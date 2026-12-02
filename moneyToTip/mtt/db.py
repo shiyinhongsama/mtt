@@ -1,15 +1,32 @@
-"""数据库连接与版本化初始化（SQLite，可整体迁移，R-data-01）。"""
+"""数据库连接与版本化初始化。"""
 
 from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import inspect
+from sqlalchemy.engine import Engine
 from sqlmodel import SQLModel, Session, create_engine
 
-from mtt.config import settings
+from mtt.config import Settings, settings
 
-engine = create_engine(settings.database_url, echo=False)
+
+def build_engine(config: Settings = settings) -> Engine:
+    """按配置创建数据库引擎；SQLite 默认行为不变，Postgres 使用显式连接策略。"""
+    options: dict = {"pool_pre_ping": config.db_pool_pre_ping}
+    if config.database_url.startswith("postgresql"):
+        options.update({
+            "pool_size": config.db_pool_size,
+            "max_overflow": config.db_max_overflow,
+            "pool_timeout": config.db_pool_timeout_seconds,
+            "connect_args": {
+                "options": f"-c TimeZone=UTC -c statement_timeout={config.db_statement_timeout_ms}"
+            },
+        })
+    return create_engine(config.database_url, echo=False, **options)
+
+
+engine = build_engine()
 
 
 def _alembic_config() -> Config:
