@@ -33,13 +33,13 @@ def ask(payload: AskRequest, user: User = Depends(get_current_user),
     try:
         result = service.ask(q, payload.given, payload.history, payload.mode)
     except ModelNotConfiguredError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from e
     except ModelError as e:
-        raise HTTPException(502, f"模型服务异常：{e}")
+        raise HTTPException(502, f"模型服务异常：{e}") from e
     except ValueError as e:
-        raise HTTPException(400, str(e))
-    except Exception:
-        raise HTTPException(502, "模型调用失败，请检查 API Key 与网络")
+        raise HTTPException(400, str(e)) from e
+    except Exception as e:
+        raise HTTPException(502, "模型调用失败，请检查 API Key 与网络") from e
 
     # 求助记日志、不改排期（R-explain-07）
     service.log_help_request(session, user.id, q.id)
