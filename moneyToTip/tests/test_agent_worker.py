@@ -253,8 +253,10 @@ def test_model_failure_fails_run_but_learning_api_keeps_working(client, auth, ad
 
     assert load(engine, AgentRun, run_id).status == "failed"
     assert client.get(f"/api/v1/agent/runs/{run_id}", headers=auth).json()["error"]["code"] == "model_http"
-    assert client.get("/api/v1/reviews/due", headers=auth).status_code == 200
-    assert client.get("/api/v1/reviews/due", headers=auth).json() == due_before.json()
+    due_after = client.get("/api/v1/reviews/due", headers=auth)
+    assert due_after.status_code == 200
+    assert {q["id"] for q in due_after.json()} == {q["id"] for q in due_before.json()}, \
+        "模型故障前后可复习题目集合不变（rating_previews 时间戳每次都变，不能逐字节比）"
     assert client.get("/health").status_code == 200
 
 

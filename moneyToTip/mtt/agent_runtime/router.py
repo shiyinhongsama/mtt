@@ -8,13 +8,15 @@ import re
 import time
 from collections.abc import Iterator
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, UploadFile, File
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from mtt.agent_runtime import events, runs, service
-from mtt.agent_runtime.models import RUN_STATUSES, AgentMessage, AgentRun, AgentSession
+from mtt.agent_runtime import approvals, artifacts, events, runs, service
+from mtt.agent_runtime.approvals import ApprovalError
+from mtt.agent_runtime.artifacts import ArtifactError, MAX_UPLOAD_BYTES
+from mtt.agent_runtime.models import RUN_STATUSES, AgentApproval, AgentArtifact, AgentMessage, AgentRun, AgentSession
 from mtt.agent_runtime.service import AgentRuntimeError
 from mtt.db import engine, get_session
 from mtt.deps import get_current_user
@@ -34,6 +36,17 @@ def install_exception_handlers(app) -> None:
     async def _agent_error(_request, exc: AgentRuntimeError) -> JSONResponse:
         return JSONResponse(status_code=_STATUS_BY_CODE.get(exc.code, 400),
                             content={"detail": {"code": exc.code, "message": exc.message}})
+
+    @app.exception_handler(ApprovalError)
+    async def _approval_error(_request, exc: ApprovalError) -> JSONResponse:
+        status = {"not_found": 404, "approval_not_pending": 409, "approval_not_approved": 409,
+                  "invalid_input": 422}.get(exc.code, 400)
+        return JSONResponse(status_code=status, content={"detail": {"code": exc.code, "message": exc.message}})
+
+    @app.exception_handler(ArtifactError)
+    async def _artifact_error(_request, exc: ArtifactError) -> JSONResponse:
+        status = {"not_found": 404, "artifact_missing": 410, "artifact_corrupted": 410}.get(exc.code, 400)
+        return JSONResponse(status_code=status, content={"detail": {"code": exc.code, "message": exc.message}})
 
 
 class SessionCreate(BaseModel):
@@ -170,6 +183,96 @@ def get_run(run_id: int, user: User = Depends(get_current_user),
 def cancel_run(run_id: int, user: User = Depends(get_current_user),
                session: Session = Depends(get_session)) -> dict:
     return run_out(runs.request_cancel(session, user.id, run_id))  # type: ignore[return-value]
+
+
+# ---------- Approvals ----------
+
+def approval_out(approval: AgentApproval) -> dict:
+    payload = json.loads(approval.payload or "{}")
+    return {"id": approval.id, "run_id": approval.run_id, "action": approval.action,
+            "args": payload.get("args"), "preview": payload.get("preview"),
+            "payload_hash": approval.payload_hash, "risk": approval.risk, "status": approval.status,
+            "expires_at": approval.expires_at, "decided_by": approval.decided_by,
+            "decided_at": approval.decided_at, "created_at": approval.created_at}
+
+
+@router.get("/approvals")
+def list_approvals(status: str | None = None, limit: int = Query(50, ge=1, le=200),
+                   user: User = Depends(get_current_user),
+                   session: Session = Depends(get_session)) -> list[dict]:
+    return [approval_out(item) for item in approvals.list_approvals(session, user.id, status=status, limit=limit)]
+
+
+@router.get("/approvals/{approval_id}")
+def read_approval(approval_id: int, user: User = Depends(get_current_user),
+                  session: Session = Depends(get_session)) -> dict:
+    return approval_out(approvals.get_approval(session, user.id, approval_id))
+
+
+def _decide(approval_id: int, decision: str, user: User, session: Session) -> dict:
+    approval, run = approvals.decide(session, user.id, approval_id, decision)
+    return {"approval": approval_out(approval), "run": run_out(run)}
+
+
+@router.post("/approvals/{approval_id}/approve")
+def approve(approval_id: int, user: User = Depends(get_current_user),
+            session: Session = Depends(get_session)) -> dict:
+    """批准只改变审批状态并让 run 回队；真正的写入由 worker 在应用时完成。"""
+    return _decide(approval_id, "approve", user, session)
+
+
+@router.post("/approvals/{approval_id}/reject")
+def reject(approval_id: int, user: User = Depends(get_current_user),
+           session: Session = Depends(get_session)) -> dict:
+    return _decide(approval_id, "reject", user, session)
+
+
+# ---------- Artifacts ----------
+
+UPLOAD_SUFFIXES = {"json", "csv", "tsv", "txt"}
+
+
+def artifact_out(artifact: AgentArtifact) -> dict:
+    from mtt.agent_runtime.tools import safe_name
+    return {"id": artifact.id, "type": artifact.type, "filename": safe_name(artifact),
+            "mime": artifact.mime, "size": artifact.size, "sha256": artifact.sha256,
+            "download_url": f"/api/v1/agent/artifacts/{artifact.id}", "created_at": artifact.created_at}
+
+
+@router.post("/artifacts", status_code=201)
+async def upload_artifact(file: UploadFile = File(...), user: User = Depends(get_current_user),
+                          session: Session = Depends(get_session)) -> dict:
+    """上传题库导入文件（JSON/CSV/TSV/TXT，≤5MB）；只存文件，不导入。"""
+    filename = file.filename or ""
+    suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if suffix not in UPLOAD_SUFFIXES:
+        raise HTTPException(422, f"只支持：{', '.join(sorted(UPLOAD_SUFFIXES))}")
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not content:
+        raise HTTPException(422, "文件不能为空")
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(422, "文件不能超过 5MB")
+    artifact = artifacts.store(session, user.id, type="bank_import", filename=filename, content=content,
+                               mime=file.content_type or "application/octet-stream")
+    return artifact_out(artifact)
+
+
+@router.get("/artifacts")
+def list_artifacts(type: str | None = None, user: User = Depends(get_current_user),
+                   session: Session = Depends(get_session)) -> list[dict]:
+    return [artifact_out(item) for item in artifacts.list_artifacts(session, user.id, type=type)]
+
+
+@router.get("/artifacts/{artifact_id}")
+def download_artifact(artifact_id: int, user: User = Depends(get_current_user),
+                      session: Session = Depends(get_session)) -> Response:
+    from urllib.parse import quote
+    from mtt.agent_runtime.tools import safe_name
+    artifact = artifacts.get_artifact(session, user.id, artifact_id)
+    content = artifacts.read_bytes(artifact)
+    filename = safe_name(artifact)
+    return Response(content=content, media_type=artifact.mime,
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"})
 
 
 # ---------- Events (SSE) ----------
