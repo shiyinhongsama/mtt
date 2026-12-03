@@ -4,6 +4,7 @@ worker 是独立进程（设计 D2）：API 只负责入队与查询，模型故
 - 每个模型/工具边界检查取消与租约；租约易主后不再改动 run。
 - 回复落库、事件与状态迁移在同一事务；崩溃后重跑不会重复写入回复。
 - 后台线程按 lease/3 续租，长模型调用不会让租约过期。
+- R2 工具只生成审批卡片并把 run 置为 waiting_approval；批准/拒绝后 run 回队，由本 worker 应用并恢复图。
 """
 
 import json
@@ -18,9 +19,9 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
-from mtt.agent_runtime import events, runs, service
+from mtt.agent_runtime import approvals, events, runs, service, steps
 from mtt.agent_runtime.checkpoint import build_checkpointer, thread_id_for
-from mtt.agent_runtime.graph import build_graph
+from mtt.agent_runtime.graph import STOP_REASONS, GraphState, ToolContext, build_graph
 from mtt.agent_runtime.models import AgentMessage, AgentRun
 from mtt.agent_runtime.runs import DEFAULT_LEASE_SECONDS
 from mtt.agent_runtime.service import AgentRuntimeError
@@ -184,6 +185,56 @@ class AgentWorker:
                 .order_by(AgentMessage.id.desc()))
         return session.exec(stmt).first()
 
+    def _resume(self, session: Session, run: AgentRun) -> tuple[str, list[dict], list[dict], str] | None:
+        """根据 run 最近一张审批卡片决定恢复方式：waiting / carry(含审批结果) / None(重新执行)。"""
+        approval = approvals.latest_for_run(session, run.id)
+        if approval is None:
+            return None
+        if approval.status == "pending":
+            return "waiting", [], [], run.intent
+        payload = json.loads(approval.payload)
+        context = payload.get("model_message") or {}
+        carry_base, call_id = context.get("carry"), context.get("tool_call_id")
+        if not carry_base or not call_id:
+            return None
+        intent = context.get("intent") or run.intent
+        if approval.status == "approved":
+            applied = approvals.apply_approval(session, run.owner_id, approval)
+            ok = applied.status == "applied" and "error" not in applied.result and not applied.result.get("stale")
+            steps.record_step(session, run, type="approval", tool=approval.action,
+                              status="succeeded" if ok else "skipped", args_summary={"approval_id": approval.id})
+            events.record_event(session, run.id, "approval.applied" if ok else "approval.expired",
+                                {"approval_id": approval.id, "result": applied.result})
+            if ok:
+                content, effect = {"ok": True, "result": applied.result}, {
+                    "tool": approval.action, "risk": "R2", "ok": True, "applied": applied.result}
+            else:
+                code = applied.result["error"]["code"] if "error" in applied.result else "approval_expired"
+                content = {"ok": False, "error": {"code": code, "message": "审批已过期或资源已变化"}}
+                effect = {"tool": approval.action, "risk": "R2", "ok": False, "expired": True}
+        elif approval.status == "rejected":
+            content, effect = {"ok": False, "error": {"code": "approval_rejected", "message": "用户拒绝了这次操作"}}, \
+                {"tool": approval.action, "risk": "R2", "ok": False, "rejected": True}
+        elif approval.status == "expired":
+            content, effect = {"ok": False, "error": {"code": "approval_expired", "message": "审批已过期或资源已变化，请重新预览"}}, \
+                {"tool": approval.action, "risk": "R2", "ok": False, "expired": True}
+        else:  # applied：上次崩溃在“已应用、未写回复”之间，把已记录的应用结果喂回模型
+            result = self._applied_result(session, run.id, approval.id)
+            content, effect = {"ok": True, "result": result}, {
+                "tool": approval.action, "risk": "R2", "ok": True, "applied": result}
+        session.commit()
+        return "carry", [*carry_base, {"role": "tool", "tool_call_id": call_id,
+                                       "content": json.dumps(content, ensure_ascii=False)}], [effect], intent
+
+    def _applied_result(self, session: Session, run_id: int, approval_id: int) -> dict:
+        stmt = select(events.AgentEvent).where(events.AgentEvent.run_id == run_id,
+                                               events.AgentEvent.type == "approval.applied")
+        for event in reversed(session.exec(stmt.order_by(events.AgentEvent.id)).all()):
+            data = json.loads(event.data)
+            if data.get("approval_id") == approval_id:
+                return data.get("result") or {}
+        return {}
+
     def _execute(self, run_id: int, beat: _LeaseHeartbeat) -> AgentRun | None:
         with Session(self.engine) as session:
             run = session.get(AgentRun, run_id)
@@ -198,33 +249,61 @@ class AgentWorker:
             if existing is not None:
                 # 上次崩溃在“回复已写、状态未改”之间：不再花模型调用，直接收尾
                 return self._finalize(session, run, "succeeded", result={"message_id": existing.id})
+            resume = self._resume(session, run)
+            if resume and resume[0] == "waiting":
+                events.record_event(session, run_id, "run.status", {"status": "waiting_approval", "resumed": True})
+                return runs.transition(session, run, "waiting_approval")
+            carry, effects, intent = (resume[1], resume[2], resume[3]) if resume else ([], [], run.intent)
             events.record_event(session, run_id, "run.status", {"status": "running", "worker": self.worker_id})
-            state = self._initial_state(session, run)
+            state = self._initial_state(session, run, carry=carry, side_effects=effects, intent=intent)
+            owner_id, deadline_at, max_steps = run.owner_id, run.deadline_at, run.max_steps
             session.commit()
 
-        graph = build_graph(self.gateway, checkpointer=self.checkpointer)
+        context = ToolContext(session_factory=lambda: Session(self.engine), owner_id=owner_id, run_id=run_id,
+                              worker_id=self.worker_id, max_steps=max_steps, deadline_at=deadline_at)
+        graph = build_graph(self.gateway, checkpointer=self.checkpointer, tool_context=context)
         outcome = graph.invoke(state, {"configurable": {"thread_id": thread_id_for(run_id)}})
 
         with Session(self.engine) as session:
             run = session.get(AgentRun, run_id)
-            reason = self._stop_reason(session, run)
+            if run is None:
+                return None
             if beat.lost:
                 return None
+            reason = self._stop_reason(session, run)
             if reason == "cancelled":
-                return self._finalize(session, run, "cancelled", reason=reason)
+                return self._finalize(session, run, "cancelled", reason=reason,
+                                      result=self._result(outcome, None))
             if reason:
                 return None
+            stop = outcome.get("stop_reason", "")
+            if stop == "waiting_approval":
+                events.record_event(session, run_id, "approval.required", outcome.get("approval") or {})
+                run.intent = outcome.get("intent") or run.intent
+                return runs.transition(session, run, "waiting_approval", usage=outcome.get("usage"),
+                                       result=self._result(outcome, None))
+            if stop in STOP_REASONS:
+                error = {"code": stop, "message": {
+                    "step_budget_exceeded": f"超过单次运行最多 {max_steps} 个模型/工具步骤",
+                    "deadline_exceeded": "超过单次运行总时限",
+                }.get(stop, stop)}
+                events.record_event(session, run_id, "error", error)
+                return runs.transition(session, run, "failed", error=error,
+                                       usage=outcome.get("usage"), result=self._result(outcome, None))
             reply = str(outcome.get("reply") or "")
-            run.intent = str(outcome.get("intent") or "")
-            run.model = str(outcome.get("model") or "")
-            message = service.append_message(session, run, role="assistant",
-                                             parts=[{"type": "text", "text": reply}])
+            run.intent = str(outcome.get("intent") or run.intent)
+            run.model = str(outcome.get("model") or run.model)
+            parts = [{"type": "text", "text": reply}]
+            parts += [{"type": "artifact", **artifact} for artifact in outcome.get("artifacts", [])]
+            message = service.append_message(session, run, role="assistant", parts=parts)
             events.record_event(session, run_id, "message.completed",
-                                {"message_id": message.id, "text": reply})
+                                {"message_id": message.id, "text": reply,
+                                 "artifacts": outcome.get("artifacts", [])})
             return self._finalize(session, run, "succeeded", usage=outcome.get("usage"),
                                   result=self._result(outcome, message.id))
 
-    def _initial_state(self, session: Session, run: AgentRun) -> dict:
+    def _initial_state(self, session: Session, run: AgentRun, *, carry: list[dict], side_effects: list[dict],
+                       intent: str) -> GraphState:
         history = []
         for message in service.list_messages(session, run.owner_id, run.session_id):
             if message.role not in ("user", "assistant") or message.status != "complete":
@@ -233,17 +312,23 @@ class AgentWorker:
                            if part.get("type") == "text")
             if text:
                 history.append({"role": message.role, "content": text})
-        return {"run_id": run.id, "mode": run.mode, "history": history[-self.max_history:]}
+        return {"run_id": run.id, "mode": run.mode, "history": history[-self.max_history:],
+                "carry": carry, "side_effects": side_effects, "intent": intent,
+                # 每次执行都重置逐轮字段：否则 checkpointer 里的旧 stop_reason/approval/pending_calls
+                # 会在恢复时合并进来，让已经批准的 run 又倒回 waiting_approval
+                "stop_reason": "", "approval": None, "pending_calls": [], "reply": ""}
 
     @staticmethod
-    def _result(outcome: dict, message_id: int) -> dict:
+    def _result(outcome: dict, message_id: int | None) -> dict:
         return {"message_id": message_id, "intent": outcome.get("intent", ""),
-                "route_error": outcome.get("route_error", ""), "side_effects": []}
+                "route_error": outcome.get("route_error", ""), "side_effects": outcome.get("side_effects", []),
+                "artifacts": outcome.get("artifacts", []), "stop_reason": outcome.get("stop_reason", "")}
 
     def _finalize(self, session: Session, run: AgentRun, status: str, *, reason: str | None = None,
                   usage: dict | None = None, result: dict | None = None) -> AgentRun:
         if status == "cancelled":
-            result = {**(result or {}), "side_effects": [], "stop_reason": reason}
+            result = {**(result or {}), "side_effects": (result or {}).get("side_effects", []),
+                      "stop_reason": reason}
         events.record_event(session, run.id, "run.status", {"status": status, "stop_reason": reason})
         return runs.transition(session, run, status, usage=usage, result=result)
 

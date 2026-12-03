@@ -104,10 +104,9 @@ def list_approvals(session: Session, owner_id: int, *, status: str | None = None
     return list(session.exec(stmt.order_by(AgentApproval.id.desc()).limit(limit)).all())
 
 
-def pending_for_run(session: Session, run_id: int) -> AgentApproval | None:
-    """worker 恢复 run 时找等待处理的卡片：已决定但尚未应用的那一张。"""
-    stmt = select(AgentApproval).where(AgentApproval.run_id == run_id,
-                                        AgentApproval.status.in_(["pending", "approved", "rejected", "expired"]))
+def latest_for_run(session: Session, run_id: int) -> AgentApproval | None:
+    """worker 恢复 run 时用：最近一张卡片（任意状态），据此决定是等待、应用还是把结果喂回模型。"""
+    stmt = select(AgentApproval).where(AgentApproval.run_id == run_id)
     return session.exec(stmt.order_by(AgentApproval.id.desc())).first()
 
 
