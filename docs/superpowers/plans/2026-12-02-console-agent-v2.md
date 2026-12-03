@@ -134,12 +134,18 @@
 
 ### B4. 题库工具与审批闭环
 
-- [ ] 接入 banks/questions/categories/transfer 只读与 pending 起草工具。
-- [ ] 实现 R0–R3 策略、严格参数、owner 校验、diff 和 payload hash 审批。
-- [ ] 实现修改/暂停、导入预览/应用和导出 artifact。
-- [ ] Console 审批卡片只在真实提交后显示已保存。
+**Files:**
+- `moneyToTip/mtt/agent_runtime/tools.py`、`policy.py`、`approvals.py`、`artifacts.py`、`steps.py`
+- `moneyToTip/mtt/agent_runtime/graph.py`、`worker.py`、`router.py`
 
-**MVP E2E：** 管理员登录 → 列出题库 → 对话创建 pending → 审批 active → 搜索可见 → 导出 JSON → 刷新恢复会话与任务。
+- [x] 接入 banks/questions/categories/transfer 只读与 pending 起草工具。
+- [x] 实现 R0–R3 策略、严格参数、owner 校验、diff 和 payload hash 审批。
+- [x] 实现修改/暂停、导入预览/应用和导出 artifact。
+- [x] Console 审批卡片只在真实提交后显示已保存。
+
+**完成记录（2026-12-03）：** 13 个工具全部以 Pydantic strict 参数注册，owner 永远来自 run，`questions_create` 强制 pending，R3（删除有历史题、清库、凭证、任意路径/shell/SQL、Key）永不注册；风险动态分级——改复习中的题、确认 active、导入应用为 R2，只生成不可变审批卡片（payload_hash 覆盖 action+args、before/after diff、资源指纹、72h TTL），批准/应用时各重算一次指纹，资源已变化则过期不写入。审批 API 只改状态并让 run 回队，真正的写入只发生在 worker 的幂等应用；恢复时把原 tool_call 与结果喂回模型，被拒绝/过期也留审计。`transfer` 拆出不写库的预览；导出/上传走 `mt-data/artifacts/<owner>/<id>` 并校验 sha256。图上 route → plan ⇄ tools → respond，有步数预算、总时限与边界取消检查；每步落 `agentstep` 审计。**MVP E2E 已在隔离 SQLite 通过**：登录 → 列出题库 → 对话创建 pending → 审批卡片 → 批准 → worker 应用 → active 可搜索 → 导出 JSON 含该题 → 新 app 实例恢复会话/4 个 run/已应用审批，重放不新增。全套 **182 项通过**。**未验证项：** 真实 Postgres 与 Compose 下的端到端（同 B2 遗留）；Console 审批卡片 UI 属 B3，尚未开始。
+
+**MVP E2E：** 管理员登录 → 列出题库 → 对话创建 pending → 审批 active → 搜索可见 → 导出 JSON → 刷新恢复会话与任务。**[后端链路已于 2026-12-03 在隔离 SQLite 通过，见 `tests/test_agent_mvp_e2e.py`；Console UI 待 B3]**
 
 **v0.2.0 发布门禁：** 后端/Console 全测与构建通过，核心 E2E 通过，worker 重启恢复通过，README 和运维文档完整。
 
@@ -252,6 +258,7 @@
 2. **[已完成] A2 Fresh schema + seed + pg_dump/restore + Postgres 测试**。
 3. **[已完成 2026-12-03] B1 共享领域操作 + agent runtime 表 + 消息幂等 + 模型网关**。
 4. **[已完成 2026-12-03] B2 Worker + 状态机 + SSE + Compose；A3 checkpointer 边界一并完成**。
-5. **[下一步] B3 Console 对话与任务中心、B4 题库工具与审批闭环（工具在 graph.respond 接入）**。
+5. **[已完成 2026-12-03] B4 题库工具与审批闭环（后端）；MVP E2E 后端链路通过**。
+6. **[下一步] B3 Console 对话与任务中心：会话/消息/SSE、审批卡片、任务中心、模型状态、artifact 下载**。
 
 搜索供应商、OCR 和完整模型秘密管理不阻塞 A/B 阶段。

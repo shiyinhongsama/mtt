@@ -344,6 +344,8 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 
 **2026-12-03 Agent B1 交付**：题库写操作下沉到 `mtt.corpus.maintenance`，`mtt agent` CLI 与后续 Console 工具共用同一套 owner 校验的领域接口，错误码不变；`0005_agent_runtime` 新增 agentsession/agentmessage/agentrun/agentstep/agentapproval/agentartifact 六张表，含队列租约、心跳与协作式取消字段，以及消息 `(session_id, client_message_id)` 幂等约束；`agent_runtime.service` 以先插入后回查实现幂等，并发重试不产生第二个 Run；`mtt.llm.gateway` 统一结构化输出、工具调用与 token 用量，错误信息永不含 Key，“问 AI”行为不变。隔离 SQLite 全套 **127 项**通过；本机缺少 pgvector 镜像，Postgres 建表路径以 SQLite 模拟验证，待补真实 Postgres 跑一遍。
 
+**2026-12-03 Agent B4 交付**：题库工具与审批闭环（后端）完成。13 个 owner 限定的工具以 Pydantic strict 参数注册，`questions_create` 强制 pending，R3 永不注册；风险动态分级（改复习中的题/确认 active/导入应用 = R2），R2 只生成不可变审批卡片（payload_hash、前后 diff、资源指纹、72h TTL），批准与应用时各重算指纹，资源变化则过期不写入。审批 API 只改状态并让 run 回队，真正写入只发生在 worker 的幂等应用；恢复时把原 tool_call 与结果喂回模型，拒绝/过期留审计。图升级为 route → plan ⇄ tools → respond（步数预算、总时限、边界取消），每步落审计。`transfer` 新增不写库的导入预览；导出/上传走按用户隔离的 artifact 目录并校验 sha256。**MVP E2E 后端链路通过**（登录→列出题库→对话建 pending→审批→应用→active 可搜索→导出 JSON→重启恢复），全套 **182 项**通过。真实 Postgres/Compose 端到端与 B2 一并待补。
+
 **2026-12-03 Agent B2 交付（含 A3）**：`/api/v1/agent` 提供会话 CRUD/归档、幂等发消息（201 新建 / 200 重放）、Run 列表/详情/取消与 SSE 事件流（`0006_agent_events` 落库，`Last-Event-ID` 续传，终态发 close）。Run 状态机与数据库队列：Postgres `FOR UPDATE SKIP LOCKED` 领取、后台线程续租、过期租约接管、协作式取消、排队超时清扫。`mtt agent-worker` 独立进程运行 LangGraph route→generate→respond 图，显式模式直映意图，auto 模式结构化路由且失败降级；回复/事件/终态同一事务，接管重跑不会重复回复。A3：`thread_id` 只由 `run_id` 派生、Postgres checkpointer strict msgpack、`--check` 部署检查、checkpoint 不含 Key 有测试。Compose 新增 `moneytotip-agent-worker` 与心跳健康检查。隔离 SQLite 全套 **157 项**通过，含 API↔worker 端到端、API 重启后历史仍在、模型故障不影响复习接口。**待补：** 真实 Postgres 上的 `SKIP LOCKED`、`PostgresSaver.setup()` 与 Compose 健康检查。
 
 ## 🗺️ 路线图
