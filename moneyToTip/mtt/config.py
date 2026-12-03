@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     model_api_key: str = ""
     model_base_url: str = ""
     model_name: str = ""
+    # 结构化输出下发方式：json_object（多数 OpenAI 兼容端点）| json_schema（严格模式）| prompt（仅提示词）
+    model_structured_mode: str = "json_object"
 
     schedule_algorithm: str = "simple"  # simple | fsrs
 

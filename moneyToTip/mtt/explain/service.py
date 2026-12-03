@@ -11,11 +11,10 @@ import json
 import re
 import uuid
 
-import httpx
 from sqlmodel import Session
 
-from mtt.config import settings
 from mtt.corpus.models import Question
+from mtt.llm.gateway import get_gateway
 from mtt.schedule.models import ReviewLog
 from mtt.timeutil import utcnow
 
@@ -55,19 +54,8 @@ def build_context(q: Question, given: str) -> str:
 
 
 def call_llm(messages: list[dict]) -> str:
-    """OpenAI 兼容的 chat completions（BYOK）。未配置时抛 ValueError。"""
-    if not settings.model_api_key:
-        raise ValueError("模型未配置：请设置 MTT_MODEL_API_KEY（管理端全局 BYOK 配置）")
-    base = (settings.model_base_url or "https://api.openai.com/v1").rstrip("/")
-    model = settings.model_name or "gpt-4o-mini"
-    r = httpx.post(
-        f"{base}/chat/completions",
-        headers={"Authorization": f"Bearer {settings.model_api_key}"},
-        json={"model": model, "messages": messages, "temperature": 0.3},
-        timeout=60.0,
-    )
-    r.raise_for_status()
-    return r.json()["choices"][0]["message"]["content"]
+    """经模型网关调用 OpenAI 兼容 chat completions（BYOK）。未配置时抛 ModelNotConfiguredError。"""
+    return get_gateway().complete(messages, temperature=0.3).text
 
 
 def ask(q: Question, given: str, history: list[dict], mode: str) -> dict:

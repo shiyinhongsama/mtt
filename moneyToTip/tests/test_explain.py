@@ -90,8 +90,8 @@ def test_ask_variant_mode(client, auth, active_question, monkeypatch):
 
 def test_ask_missing_key_gives_clear_error(client, auth, active_question,
                                            monkeypatch):
-    from mtt.explain import service
-    monkeypatch.setattr(service.settings, "model_api_key", "")
+    from mtt.config import settings
+    monkeypatch.setattr(settings, "model_api_key", "")
     r = client.post("/api/v1/explain/ask", headers=auth, json={
         "question_id": active_question.id})
     assert r.status_code == 400

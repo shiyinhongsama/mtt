@@ -9,6 +9,7 @@ from mtt.db import get_session
 from mtt.deps import get_current_user
 from mtt.explain import service
 from mtt.identity.models import User
+from mtt.llm.gateway import ModelError, ModelNotConfiguredError
 
 router = APIRouter(prefix="/explain", tags=["explain"])
 
@@ -31,6 +32,10 @@ def ask(payload: AskRequest, user: User = Depends(get_current_user),
 
     try:
         result = service.ask(q, payload.given, payload.history, payload.mode)
+    except ModelNotConfiguredError as e:
+        raise HTTPException(400, str(e))
+    except ModelError as e:
+        raise HTTPException(502, f"模型服务异常：{e}")
     except ValueError as e:
         raise HTTPException(400, str(e))
     except Exception:
