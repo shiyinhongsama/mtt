@@ -256,3 +256,46 @@ def test_model_failure_fails_run_but_learning_api_keeps_working(client, auth, ad
     assert client.get("/api/v1/reviews/due", headers=auth).status_code == 200
     assert client.get("/api/v1/reviews/due", headers=auth).json() == due_before.json()
     assert client.get("/health").status_code == 200
+
+
+def test_api_and_worker_end_to_end_survives_api_restart(client, auth, admin):
+    """B2 验收：API 入队 → worker 处理 → API/SSE 读到回复；换一个 app 实例（模拟重启）历史与事件仍在。"""
+    from fastapi.testclient import TestClient
+
+    from mtt.main import create_app
+
+    engine = mtt.db.engine
+    admin_id, _ = admin
+    session_id = client.post("/api/v1/agent/sessions", headers=auth, json={"mode": "chat"}).json()["id"]
+    posted = client.post(f"/api/v1/agent/sessions/{session_id}/messages", headers=auth,
+                         json={"client_message_id": "e2e-1", "content": "你好"}).json()
+    run_id = posted["run"]["id"]
+    assert posted["run"]["status"] == "queued"
+
+    gateway = FakeGateway(reply="你好！我是管理端助手。")
+    worker = make_worker(engine, gateway)
+    while worker.run_once() not in (run_id, None):
+        pass
+
+    run = client.get(f"/api/v1/agent/runs/{run_id}", headers=auth).json()
+    assert run["status"] == "succeeded" and run["intent"] == "general_qa" and run["model"] == "fake"
+    messages = client.get(f"/api/v1/agent/sessions/{session_id}/messages", headers=auth).json()
+    assert [(m["role"], m["content"]) for m in messages] == [
+        ("user", "你好"), ("assistant", "你好！我是管理端助手。")]
+
+    restarted = TestClient(create_app())
+    with restarted:
+        assert restarted.get(f"/api/v1/agent/runs/{run_id}", headers=auth).json()["status"] == "succeeded"
+        body = "".join(part for part in _stream(restarted, auth, run_id))
+    assert body.count("event: run.status") == 2 and "event: message.completed" in body and "event: close" in body
+    # 同一条 client_message_id 重放：仍指向同一个 run，不会再次入队
+    replay = client.post(f"/api/v1/agent/sessions/{session_id}/messages", headers=auth,
+                         json={"client_message_id": "e2e-1", "content": "你好"})
+    assert replay.status_code == 200 and replay.json()["run"]["id"] == run_id
+    assert client.get(f"/api/v1/agent/runs?session_id={session_id}", headers=auth).json().__len__() == 1
+
+
+def _stream(client, auth, run_id):
+    with client.stream("GET", f"/api/v1/agent/runs/{run_id}/events?poll_seconds=0.05",
+                       headers=auth) as response:
+        yield from response.iter_text()
