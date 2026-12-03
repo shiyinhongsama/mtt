@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from mtt.anki.router import router as anki_router
+from mtt.agent_runtime.router import router as agent_router
 from mtt.capture.router import router as capture_router
 from mtt.corpus.router import router as corpus_router
 from mtt.data.router import router as data_router
@@ -26,3 +27,4 @@ api_router.include_router(explain_router)
 api_router.include_router(data_router)
 api_router.include_router(growth_router)
 api_router.include_router(anki_router)
+api_router.include_router(agent_router)

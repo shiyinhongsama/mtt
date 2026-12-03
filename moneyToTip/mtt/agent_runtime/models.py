@@ -129,3 +129,17 @@ class AgentApproval(SQLModel, table=True):
     decided_by: int | None = Field(default=None, foreign_key="user.id")
     decided_at: datetime | None = None
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class AgentEvent(SQLModel, table=True):
+    """Run 事件日志：先落库再经 SSE 发送，断线后按 (run_id, id > Last-Event-ID) 续传。"""
+
+    id: int | None = Field(default=None, primary_key=True)
+    run_id: int = Field(foreign_key="agentrun.id", index=True)
+    type: str                                                 # run.status | message.delta | message.completed | step.* | approval.required | error
+    data: str = "{}"                                         # JSON
+    created_at: datetime = Field(default_factory=utcnow)
+
+    __table_args__ = (
+        Index("ix_agentevent_run_id_id", "run_id", "id"),
+    )

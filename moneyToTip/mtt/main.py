@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from mtt import __version__
+from mtt.agent_runtime.router import install_exception_handlers
 from mtt.api.router import api_router
 from mtt.config import settings
 from mtt.db import init_db
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
         return {"status": "ok", "name": "money-to-tip", "version": __version__}
 
     app.include_router(api_router, prefix="/api/v1")
+    install_exception_handlers(app)
 
     webapp_dist = _find_webapp_dist()
     if webapp_dist is not None:

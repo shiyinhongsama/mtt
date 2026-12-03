@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     model_name: str = ""
     # 结构化输出下发方式：json_object（多数 OpenAI 兼容端点）| json_schema（严格模式）| prompt（仅提示词）
     model_structured_mode: str = "json_object"
+    # 单次 Agent Run 从入队到结束的总时限；超过且未开始的排队 run 会被直接失败
+    agent_run_timeout_seconds: int = Field(default=600, ge=10)
 
     schedule_algorithm: str = "simple"  # simple | fsrs
 

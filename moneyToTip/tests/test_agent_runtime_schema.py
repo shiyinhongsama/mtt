@@ -13,8 +13,9 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, inspect
 
-AGENT_TABLES = {"agentsession", "agentmessage", "agentrun", "agentstep", "agentapproval", "agentartifact"}
-HEAD = "0005_agent_runtime"
+AGENT_TABLES = {"agentsession", "agentmessage", "agentrun", "agentstep", "agentapproval", "agentartifact",
+               "agentevent"}
+HEAD = "0006_agent_events"
 
 
 def _config(db: Path) -> Config:
@@ -62,6 +63,8 @@ def _assert_agent_schema(engine) -> None:
 
     indexed = {index["name"] for index in inspect(engine).get_indexes("agentrun")}
     assert {"ix_agentrun_session_id", "ix_agentrun_owner_id", "ix_agentrun_status"} <= indexed
+    event_indexes = {frozenset(i["column_names"]) for i in inspect(engine).get_indexes("agentevent")}
+    assert frozenset({"run_id", "id"}) in event_indexes, "事件按 (run_id, id) 建索引以支持 Last-Event-ID 回放"
     for table, column in (("agentsession", "owner_id"), ("agentmessage", "session_id"),
                           ("agentapproval", "run_id"), ("agentartifact", "owner_id")):
         assert column in {c for i in inspect(engine).get_indexes(table) for c in i["column_names"]}

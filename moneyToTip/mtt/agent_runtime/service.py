@@ -5,6 +5,7 @@
 """
 
 import json
+from datetime import timedelta
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -17,6 +18,7 @@ from mtt.agent_runtime.models import (
     AgentRun,
     AgentSession,
 )
+from mtt.config import settings
 from mtt.corpus.maintenance import MaintenanceError, owned_bank
 from mtt.timeutil import utcnow
 
@@ -92,7 +94,8 @@ def post_message(session: Session, owner_id: int, session_id: int, *, client_mes
     if agent_session.archived_at is not None:
         raise AgentRuntimeError("session_archived", "会话已归档，不能继续发送消息")
 
-    run = AgentRun(owner_id=owner_id, session_id=session_id, mode=mode or agent_session.mode)
+    run = AgentRun(owner_id=owner_id, session_id=session_id, mode=mode or agent_session.mode,
+                   deadline_at=utcnow() + timedelta(seconds=settings.agent_run_timeout_seconds))
     session.add(run)
     session.flush()
     message = AgentMessage(
