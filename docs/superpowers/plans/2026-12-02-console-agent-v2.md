@@ -122,15 +122,17 @@
 ### B3. Console 对话与任务中心
 
 **Files:**
-- `moneyToTipConsole/src/pages/agent/`
-- `moneyToTipConsole/src/App.tsx`
-- `moneyToTipConsole/src/routes.tsx`
+- `moneyToTipConsole/src/agent/`（api、types、useRunEvents、AgentChatPage、AgentTasksPage、AgentModelsPage、components/ApprovalCard）
+- `moneyToTipConsole/src/App.tsx`、`routes.tsx`
+- 后端补充：`GET /runs/{id}/timeline`、`GET /model/status`、`POST /model/test`
 
-- [ ] 新增会话列表、消息、流式状态、停止、重连、失败重试和模式选择。
-- [ ] 新增任务列表/详情、子任务、进度、取消/重试和通知 Badge。
-- [ ] 增加模型服务状态与结构化输出/工具调用连接测试。
-- [ ] 增加基础 Run 审计、token 用量和真实资源链接。
-- [ ] 完成 loading/empty/error/retry、移动端 Drawer 和 Console 生产构建。
+- [x] 新增会话列表、消息、流式状态、停止、重连、失败重试和模式选择。
+- [x] 新增任务列表/详情、子任务、进度、取消/重试和通知 Badge。
+- [x] 增加模型服务状态与结构化输出/工具调用连接测试。
+- [x] 增加基础 Run 审计、token 用量和真实资源链接。
+- [x] 完成 loading/empty/error/retry、移动端 Drawer 和 Console 生产构建。
+
+**完成记录（2026-12-03）：** `/agent/chat` 会话列表（新建/搜索/重命名/归档，URL 选中）、Markdown 消息、Enter 发送且 `client_message_id` 幂等、模式选择、SSE 用 fetch 流解析（EventSource 不能带 Authorization 头）+ Last-Event-ID 断线重连、运行状态条与停止、失败可编辑后重发；审批卡片展示前后 diff 与 payload hash，只有服务端返回成功才更新；artifact 部件可下载。`/agent/tasks` 状态筛选、任务表、详情 Drawer（步骤审计、工具副作用与资源 IDs、token 用量、事件时间线、取消）；重试走对话页重发（不自动重放副作用）。`/agent/settings/models` 配置只读（Key 永不显示）+ ping/结构化/工具调用三项真实连接测试。侧栏新增智能体分组与待审批 Badge。Console **18 项测试通过、生产构建通过**，后端全套 **185 项通过**。**未验证项：** 浏览器真实点击验收与 Compose 端到端待补。
 
 ### B4. 题库工具与审批闭环
 
@@ -259,6 +261,7 @@
 3. **[已完成 2026-12-03] B1 共享领域操作 + agent runtime 表 + 消息幂等 + 模型网关**。
 4. **[已完成 2026-12-03] B2 Worker + 状态机 + SSE + Compose；A3 checkpointer 边界一并完成**。
 5. **[已完成 2026-12-03] B4 题库工具与审批闭环（后端）；MVP E2E 后端链路通过**。
-6. **[下一步] B3 Console 对话与任务中心：会话/消息/SSE、审批卡片、任务中心、模型状态、artifact 下载**。
+6. **[已完成 2026-12-03] B3 Console 对话与任务中心 + 模型服务；v0.2.0 功能齐备**。
+7. **[下一步] v0.2.0 发布门禁验收：真实 Postgres/Compose 端到端（含 B2 遗留的 SKIP LOCKED、PostgresSaver.setup、worker 健康检查）、浏览器实际点击验收、运维文档核对，然后进入 Milestone C（记忆与上下文）**。
 
 搜索供应商、OCR 和完整模型秘密管理不阻塞 A/B 阶段。
