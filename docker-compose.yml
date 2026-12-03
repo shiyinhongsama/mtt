@@ -55,6 +55,7 @@ services:
       MTT_MODEL_API_KEY: ${MTT_MODEL_API_KEY:-}
       MTT_MODEL_BASE_URL: ${MTT_MODEL_BASE_URL:-https://api.minimaxi.com/v1}
       MTT_MODEL_NAME: ${MTT_MODEL_NAME:-MiniMax-M3.1-Flash}
+      MTT_MODEL_STRUCTURED_MODE: ${MTT_MODEL_STRUCTURED_MODE:-json_object}
     volumes:
       - mt-data:/app/data          # 旧 SQLite、文档 artifacts 与备份（A1 不修改）
     depends_on:

@@ -92,12 +92,15 @@
 **Files:**
 - `moneyToTip/mtt/corpus/maintenance.py`
 - `moneyToTip/mtt/agent.py`
-- `moneyToTip/mtt/agent_runtime/`
+- `moneyToTip/mtt/agent_runtime/`（models、service、`0005_agent_runtime`）
+- `moneyToTip/mtt/llm/gateway.py`
 
-- [ ] 下沉 CLI 通用题库操作，CLI 与 Console 工具共用同一领域接口。
-- [ ] 创建 session/message/run/step/approval/artifact 等表、索引和唯一约束。
-- [ ] 实现消息 `(session_id, client_message_id)` 幂等和 owner 隔离。
-- [ ] 抽象模型结构化输出/工具调用/用量；保持现有“问 AI”行为。
+- [x] 下沉 CLI 通用题库操作，CLI 与 Console 工具共用同一领域接口。
+- [x] 创建 session/message/run/step/approval/artifact 等表、索引和唯一约束。
+- [x] 实现消息 `(session_id, client_message_id)` 幂等和 owner 隔离。
+- [x] 抽象模型结构化输出/工具调用/用量；保持现有“问 AI”行为。
+
+**完成记录（2026-12-03）：** `corpus.maintenance` 承接全部题库写操作，CLI 退化为薄封装，原 CLI 测试一行未改全部通过；`0005_agent_runtime` 在 Postgres 全新库已被 0004 create_all 建表时幂等跳过，SQLite 旧库升级逐表创建，三条建表路径由 `test_agent_runtime_schema.py` 统一断言；`agent_runtime.service` 以“先插入、撞唯一约束后回查”实现消息幂等，并发重试不产生第二个 Run；`llm.gateway` 提供 complete/structured/ping 与 Usage，错误码稳定且永不含 Key，`explain.call_llm` 行为不变。隔离 SQLite 全套 **127 项通过**。**未验证项：** 本机无 pgvector 镜像，Postgres 路径仅以 SQLite 模拟，需在可运行 `MTT_TEST_POSTGRES_URL` 的环境补跑 `test_postgres_schema.py`。
 
 ### B2. Worker、状态机与 SSE
 
@@ -238,7 +241,8 @@
 
 1. **[已完成] A1 Compose + Postgres/pgvector + 依赖**。
 2. **[已完成] A2 Fresh schema + seed + pg_dump/restore + Postgres 测试**。
-3. **[下一步] B1/B2 Agent Runtime + worker + SSE**。
-4. B3/B4 Console 管理对话闭环。
+3. **[已完成 2026-12-03] B1 共享领域操作 + agent runtime 表 + 消息幂等 + 模型网关**。
+4. **[下一步] B2 Worker + 状态机 + SSE；同时收掉 A3（checkpointer strict msgpack、thread_id↔agentrun 映射、部署检查）**。
+5. B3/B4 Console 管理对话闭环。
 
 搜索供应商、OCR 和完整模型秘密管理不阻塞 A/B 阶段。

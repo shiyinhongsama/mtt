@@ -342,6 +342,8 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 
 **2026-12-03 Agent A2 交付**：`0004_postgres_baseline` 已在全新 Postgres 建库并启用 vector/pg_trgm；`seed-dev` 幂等创建管理员与 3 道示例题，Postgres 隔离测试 **100 项**通过。备份已切换为 pg_dump custom format，并实际恢复出 1 个管理员、1 个示例题库、3 道 active 示例题。Compose API 已切换至新 Postgres，旧 SQLite 哈希未变。
 
+**2026-12-03 Agent B1 交付**：题库写操作下沉到 `mtt.corpus.maintenance`，`mtt agent` CLI 与后续 Console 工具共用同一套 owner 校验的领域接口，错误码不变；`0005_agent_runtime` 新增 agentsession/agentmessage/agentrun/agentstep/agentapproval/agentartifact 六张表，含队列租约、心跳与协作式取消字段，以及消息 `(session_id, client_message_id)` 幂等约束；`agent_runtime.service` 以先插入后回查实现幂等，并发重试不产生第二个 Run；`mtt.llm.gateway` 统一结构化输出、工具调用与 token 用量，错误信息永不含 Key，“问 AI”行为不变。隔离 SQLite 全套 **127 项**通过；本机缺少 pgvector 镜像，Postgres 建表路径以 SQLite 模拟验证，待补真实 Postgres 跑一遍。
+
 ## 🗺️ 路线图
 
 - [x] 题库、训练计划、AI 讲题、统计、管理后台骨架
