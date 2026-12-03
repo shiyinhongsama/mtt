@@ -16,7 +16,10 @@ from sqlmodel import Session, select
 from mtt.agent_runtime import approvals, artifacts, events, runs, service
 from mtt.agent_runtime.approvals import ApprovalError
 from mtt.agent_runtime.artifacts import ArtifactError, MAX_UPLOAD_BYTES
-from mtt.agent_runtime.models import RUN_STATUSES, AgentApproval, AgentArtifact, AgentMessage, AgentRun, AgentSession
+from mtt.agent_runtime.graph import Intent
+from mtt.agent_runtime.models import RUN_STATUSES, AgentApproval, AgentArtifact, AgentMessage, AgentRun, AgentSession, AgentStep
+from mtt.config import settings
+from mtt.llm.gateway import ModelError, get_gateway
 from mtt.agent_runtime.service import AgentRuntimeError
 from mtt.db import engine, get_session
 from mtt.deps import get_current_user
@@ -183,6 +186,62 @@ def get_run(run_id: int, user: User = Depends(get_current_user),
 def cancel_run(run_id: int, user: User = Depends(get_current_user),
                session: Session = Depends(get_session)) -> dict:
     return run_out(runs.request_cancel(session, user.id, run_id))  # type: ignore[return-value]
+
+
+# ---------- Run 详情时间线（Console 任务中心） ----------
+
+def step_out(step: AgentStep) -> dict:
+    return {"id": step.id, "seq": step.seq, "type": step.type, "tool": step.tool,
+            "args_summary": json.loads(step.args_summary or "{}"), "artifact_id": step.artifact_id,
+            "status": step.status, "duration_ms": step.duration_ms, "error": step.error,
+            "created_at": step.created_at}
+
+
+@router.get("/runs/{run_id}/timeline")
+def run_timeline(run_id: int, user: User = Depends(get_current_user),
+                 session: Session = Depends(get_session)) -> dict:
+    """任务详情一次拿全：run + 步骤审计 + 事件时间线（服务端状态，不靠前端猜测）。"""
+    run = service.get_run(session, user.id, run_id)
+    step_rows = session.exec(select(AgentStep).where(AgentStep.run_id == run_id)
+                             .order_by(AgentStep.seq)).all()
+    event_rows = events.events_since(session, user.id, run_id)
+    return {"run": run_out(run), "steps": [step_out(s) for s in step_rows],
+            "events": [{"id": e.id, "type": e.type, "data": json.loads(e.data or "{}"),
+                        "created_at": e.created_at} for e in event_rows]}
+
+
+# ---------- 模型与服务（P0：配置只读 + 连接测试，Key 永不出现） ----------
+
+@router.get("/model/status")
+def model_status(user: User = Depends(get_current_user)) -> dict:
+    return {"configured": bool(settings.model_api_key),
+            "base_url": settings.model_base_url or "https://api.openai.com/v1",
+            "model": settings.model_name or "gpt-4o-mini",
+            "structured_mode": settings.model_structured_mode}
+
+
+@router.post("/model/test")
+def model_test(user: User = Depends(get_current_user)) -> dict:
+    """连接测试：ping、结构化输出、工具调用各自如实报告；永不抛错、永不含 Key。"""
+    gateway = get_gateway()
+    report: dict = {"ping": gateway.ping()}
+    try:
+        result = gateway.structured([{"role": "user", "content": "你好"}], Intent)
+        report["structured"] = {"ok": True, "intent": result.intent, "confidence": result.confidence}
+    except ModelError as exc:
+        report["structured"] = {"ok": False, "error": str(exc)}
+    try:
+        from mtt.agent_runtime.tools import tool_schemas
+        completion = gateway.complete([{"role": "user", "content": "请调用 banks_list 工具列出我的题库"}],
+                                      tools=tool_schemas(), tool_choice="auto", max_tokens=200)
+        if completion.tool_calls:
+            report["tools"] = {"ok": True, "tool": completion.tool_calls[0].name}
+        else:
+            report["tools"] = {"ok": False, "error": "模型没有返回 tool_calls，可能不支持工具调用"}
+    except ModelError as exc:
+        report["tools"] = {"ok": False, "error": str(exc)}
+    report["ok"] = bool(report["ping"].get("ok")) and report["structured"]["ok"] and report["tools"]["ok"]
+    return report
 
 
 # ---------- Approvals ----------
