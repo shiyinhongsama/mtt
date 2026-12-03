@@ -43,13 +43,17 @@ export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
   }
   if (r.status === 204) return undefined as T;
   if (!r.ok) {
-    let detail = `请求失败 (${r.status})`;
+    let detail: unknown = `请求失败 (${r.status})`;
     try {
       detail = (await r.json()).detail ?? detail;
     } catch {
       /* 忽略非 JSON 错误体 */
     }
-    throw new Error(detail);
+    // agent 接口的错误是 {code, message} 结构化对象；其余接口是字符串
+    const message = typeof detail === "object" && detail !== null && "message" in detail
+      ? String((detail as { message: unknown }).message)
+      : String(detail);
+    throw new Error(message);
   }
   return (await r.json()) as T;
 }

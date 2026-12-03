@@ -9,6 +9,9 @@ const QuestionsPage = lazy(() => import("./pages/QuestionsPage"));
 const UsersPage = lazy(() => import("./pages/UsersPage"));
 const DataPage = lazy(() => import("./pages/DataPage"));
 const AnkiPage = lazy(() => import("./pages/AnkiPage"));
+const AgentChatPage = lazy(() => import("./agent/AgentChatPage"));
+const AgentTasksPage = lazy(() => import("./agent/AgentTasksPage"));
+const AgentModelsPage = lazy(() => import("./agent/AgentModelsPage"));
 
 function QuestionsRoute() {
   const [params] = useSearchParams();
@@ -30,6 +33,10 @@ export default function ConsoleRoutes() {
         <Route path="/users" element={<UsersPage />} />
         <Route path="/data" element={<DataPage />} />
         <Route path="/anki" element={<AnkiPage />} />
+        <Route path="/agent/chat" element={<AgentChatPage />} />
+        <Route path="/agent/tasks" element={<AgentTasksPage />} />
+        <Route path="/agent/settings/models" element={<AgentModelsPage />} />
+        <Route path="/agent" element={<Navigate to="/agent/chat" replace />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Suspense>

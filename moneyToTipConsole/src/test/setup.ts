@@ -32,3 +32,6 @@ class ResizeObserverStub {
 }
 
 globalThis.ResizeObserver = ResizeObserverStub;
+
+// jsdom 没有布局滚动；消息列表自动滚到底部在测试里只需不报错
+window.HTMLElement.prototype.scrollIntoView = () => {};

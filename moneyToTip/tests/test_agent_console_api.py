@@ -22,7 +22,7 @@ def make_finished_run(admin) -> int:
         session_id = service.create_session(session, owner_id).id
         run = service.post_message(session, owner_id, session_id, client_message_id=f"timeline-{session_id}",
                                    parts=[{"type": "text", "text": "你好"}])[1]
-        runs.claim_next(session, "w-test")
+        runs.transition(session, run, "running")
         steps.record_step(session, run, type="model", tool="fake-model", status="succeeded", duration_ms=42)
         steps.record_step(session, run, type="tool", tool="banks_list", status="succeeded", duration_ms=3,
                           args_summary={"verbose": True})
