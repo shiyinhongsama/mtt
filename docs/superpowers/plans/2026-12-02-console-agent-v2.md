@@ -78,10 +78,12 @@
 
 ### A3. LangGraph checkpoint 边界
 
-- [ ] 实现 thread_id ↔ agentrun 映射，客户端授权只认应用 owner。
-- [ ] 首次 setup、连接参数和升级流程纳入部署检查。
-- [ ] 启用 strict msgpack 或显式 allowed_msgpack_modules。
-- [ ] 验证 checkpoint 不含模型 Key，业务审批与题库写入不依赖 checkpoint 内部字段。
+- [x] 实现 thread_id ↔ agentrun 映射，客户端授权只认应用 owner。
+- [x] 首次 setup、连接参数和升级流程纳入部署检查。
+- [x] 启用 strict msgpack 或显式 allowed_msgpack_modules。
+- [x] 验证 checkpoint 不含模型 Key，业务审批与题库写入不依赖 checkpoint 内部字段。
+
+**完成记录（2026-12-03，随 B2.3）：** `thread_id = agentrun:<run_id>` 只由服务端派生，API 不接受客户端传入 thread_id，归属一律走应用表 owner；`build_checkpointer` 在 worker 启动时打开连接池并 `setup()`，失败直接抛错不静默降级，`mtt agent-worker --check` 把 checkpointer、模型连通性与心跳可写一次性输出为 JSON；序列化固定 `JsonPlusSerializer(allowed_msgpack_modules=None, pickle_fallback=False)`；`test_agent_checkpoint.py` 断言 checkpoint 内只有 GraphState 的纯数据字段，不含 api_key。**未验证项：** PostgresSaver 的真实建表与读写需在可连 Postgres 的环境跑 `mtt agent-worker --check`。
 
 ---
 
@@ -104,11 +106,18 @@
 
 ### B2. Worker、状态机与 SSE
 
-- [ ] 实现 queued/running/waiting_approval/succeeded/failed/cancelled。
-- [ ] 实现数据库队列、`FOR UPDATE SKIP LOCKED`、租约、心跳、取消和崩溃接管。
-- [ ] Compose 增加 `moneytotip-agent-worker` 与健康检查。
-- [ ] 实现会话/消息/Run API、事件落库和 `Last-Event-ID` 重放。
-- [ ] 验证 API/worker 重启不丢任务、不重复副作用；学习 API 不受模型故障影响。
+**Files:**
+- `moneyToTip/mtt/agent_runtime/runs.py`、`events.py`、`router.py`、`graph.py`、`worker.py`、`checkpoint.py`
+- `moneyToTip/mtt/alembic/versions/0006_agent_events.py`
+- `moneyToTip/mtt/cli.py`、`docker-compose.yml`
+
+- [x] 实现 queued/running/waiting_approval/succeeded/failed/cancelled。
+- [x] 实现数据库队列、`FOR UPDATE SKIP LOCKED`、租约、心跳、取消和崩溃接管。
+- [x] Compose 增加 `moneytotip-agent-worker` 与健康检查。
+- [x] 实现会话/消息/Run API、事件落库和 `Last-Event-ID` 重放。
+- [x] 验证 API/worker 重启不丢任务、不重复副作用；学习 API 不受模型故障影响。
+
+**完成记录（2026-12-03）：** `runs.py` 实现状态迁移校验、`claim_next`（Postgres 用 `FOR UPDATE SKIP LOCKED`，SQLite 靠 `UPDATE … WHERE status='queued'` 行数校验）、心跳续租、过期租约回收、协作式取消（无租约时立即终结）与排队超时清扫；`waiting_approval` 释放租约、审批决定后重新入队。`/api/v1/agent` 提供会话 CRUD/归档、幂等发消息（201 新建 / 200 重放）、Run 列表/详情/取消与 SSE（先读状态再读事件，终态不漏最后一帧；`Last-Event-ID` 与 `?after=` 续传），事件落库于 `0006_agent_events`。LangGraph 图 route → generate → respond，显式模式直映意图，auto 模式走结构化路由且失败降级为 general_qa；worker 后台线程每 lease/3 续租，回复、事件、终态同一事务，接管重跑时已有完整回复则不再调模型。Compose 新增 `moneytotip-agent-worker`（等 API 健康后启动，心跳文件健康检查）。隔离 SQLite 全套 **157 项通过**，含 API↔worker 端到端、API 重启后历史与 SSE 仍在、同 `client_message_id` 不重复入队、模型故障不影响 `/reviews/due`。**未验证项：** `SKIP LOCKED` 分支与容器健康检查需在真实 Postgres/Compose 环境补跑。
 
 ### B3. Console 对话与任务中心
 
@@ -242,7 +251,7 @@
 1. **[已完成] A1 Compose + Postgres/pgvector + 依赖**。
 2. **[已完成] A2 Fresh schema + seed + pg_dump/restore + Postgres 测试**。
 3. **[已完成 2026-12-03] B1 共享领域操作 + agent runtime 表 + 消息幂等 + 模型网关**。
-4. **[下一步] B2 Worker + 状态机 + SSE；同时收掉 A3（checkpointer strict msgpack、thread_id↔agentrun 映射、部署检查）**。
-5. B3/B4 Console 管理对话闭环。
+4. **[已完成 2026-12-03] B2 Worker + 状态机 + SSE + Compose；A3 checkpointer 边界一并完成**。
+5. **[下一步] B3 Console 对话与任务中心、B4 题库工具与审批闭环（工具在 graph.respond 接入）**。
 
 搜索供应商、OCR 和完整模型秘密管理不阻塞 A/B 阶段。

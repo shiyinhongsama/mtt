@@ -12,6 +12,7 @@ uv sync                      # 安装依赖
 mtt init-db                  # 初始化或迁移数据库（SQLite，默认 ./mtt.db）
 mtt user-create admin --admin  # 创建管理员，输出口令与 API token
 mtt serve                    # 启动服务端 → http://127.0.0.1:8000/app/（复习端）
+mtt agent-worker            # 可选：独立 Agent worker（本地 SQLite 不持久化 checkpoint）
 uv run pytest                # 跑测试
 ```
 
@@ -36,6 +37,17 @@ uv run mtt agent export <bank-id> --format json --output ./bank.json
 ```
 
 Docker 中将命令前缀替换为 `docker compose exec -T moneytotip uv run --no-sync mtt agent`。完整命令见 [`skills/mtt-question-bank/references/cli.md`](../skills/mtt-question-bank/references/cli.md)，Agent 工作流见 [`skills/mtt-question-bank/SKILL.md`](../skills/mtt-question-bank/SKILL.md)。
+
+## Agent Runtime（Console 对话后端）
+
+`/api/v1/agent` 提供会话、消息、Run 与 SSE 事件接口；`mtt agent-worker` 是独立进程，从数据库队列领取 Run、调用模型、写回复与事件。API 只负责入队与查询，模型或 worker 故障不影响学习接口。
+
+- 幂等：`POST /sessions/{id}/messages` 以 `(session_id, client_message_id)` 去重，首次 201、重放 200 并返回原消息与 Run。
+- 队列：`agentrun` 表即队列；Postgres 用 `FOR UPDATE SKIP LOCKED` 领取，worker 每 `lease/3` 续租，租约过期的 Run 由任意 worker 接管重跑；回复与终态同一事务，接管不会写出第二条回复。
+- SSE：`GET /runs/{id}/events` 从 `agentevent` 表轮询推送，支持 `Last-Event-ID` 头与 `?after=` 续传，Run 终态后发 `event: close`。
+- 配置：`MTT_AGENT_RUN_TIMEOUT_SECONDS`（排队超时直接失败，默认 600）、`MTT_MODEL_STRUCTURED_MODE`（意图路由的结构化输出方式）；worker 的租约/轮询参数是 `mtt agent-worker` 命令行选项，见 `--help`。
+- 运维：`mtt agent-worker --check` 输出 checkpointer/模型连通性/心跳可写的 JSON 报告；`--healthcheck` 读 `/app/data/agent-worker.heartbeat`，超过 90 秒无心跳退出码 1（Compose 健康检查即用它）。
+- Checkpoint 边界（A3）：`thread_id = agentrun:<run_id>` 只由服务端派生；Postgres 用 strict msgpack（禁 pickle、不允许自定义模块），checkpoint 里只有图状态纯数据，不含模型 Key；SQLite 本地开发不持久化 checkpoint。
 
 ## 架构
 
@@ -115,4 +127,6 @@ mtt/
 - [ ] generate：材料 → 客观题 → 校验 → 预览区（依赖 capture）
 - [ ] 离线题包：未来 N 日题目预下载、离线回写（R-api-06、R-session-08）
 - [x] anki：`.apkg` 与 TSV 导入、牌组层级映射和学习进度迁移
+- [x] agent-runtime B1–B2：共享维护层、agent runtime 表、模型网关、Run 队列/worker、会话与 SSE API
+- [ ] agent-runtime B3–B4：Console 对话与任务中心、题库工具与审批闭环
 - [ ] mcp：智能体接入，排在核心内容闭环之后
