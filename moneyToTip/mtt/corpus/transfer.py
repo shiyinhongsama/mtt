@@ -244,9 +244,9 @@ def _normalize_row(raw: object, filename: str) -> dict:
     }
 
 
-def import_bank_file(session: Session, owner_id: int, bank: QuestionBank,
-                     filename: str, content: bytes) -> dict:
-    """解析并导入目标题库；先完成整份解析，再写题目，避免坏文件留下半份数据。"""
+def _plan_import(session: Session, owner_id: int, bank: QuestionBank,
+                 filename: str, content: bytes) -> dict:
+    """解析、去重、校验但不写库；导入与预览共用，分类路径推迟到写入阶段再创建。"""
     suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if suffix not in {"json", "csv", "tsv", "txt"}:
         raise ValueError("只支持 .json / .csv / .tsv / .txt")
@@ -283,23 +283,18 @@ def import_bank_file(session: Session, owner_id: int, bank: QuestionBank,
     existing = session.exec(select(Question).where(
         Question.owner_id == owner_id, Question.bank_id == bank.id)).all()
     seen = {(question.stem, question.answer) for question in existing}
-    category_cache: dict[str, int | None] = {}
     by_status: dict[str, int] = {}
-    created = 0
     duplicates = 0
+    to_create: list[tuple[int, dict, Question]] = []
     for line, item in prepared:
         key = (item["stem"], item["answer"])
         if key in seen:
             duplicates += 1
             continue
         seen.add(key)
-        path = item["category"]
-        if path and path not in category_cache:
-            category_cache[path] = resolve_category_path(session, owner_id, path)
         question = Question(
             owner_id=owner_id,
             bank_id=bank.id,
-            category_id=category_cache.get(path) if path else None,
             qtype=item["qtype"],
             stem=item["stem"],
             answer=item["answer"],
@@ -316,9 +311,39 @@ def import_bank_file(session: Session, owner_id: int, bank: QuestionBank,
                 # 不能直接进入复习队列的题保留在预览区，不丢弃用户内容
                 question.status = "pending"
                 report_item(needs_review, {"line": line, "stem": question.stem, "reasons": reasons})
+        to_create.append((line, item, question))
+        by_status[question.status] = by_status.get(question.status, 0) + 1
+    return {"bank": bank.name, "rows": len(rows), "to_create": to_create, "duplicates": duplicates,
+            "by_status": by_status, "invalid": invalid, "needs_review": needs_review, "truncated": truncated}
+
+
+def preview_bank_file(session: Session, owner_id: int, bank: QuestionBank,
+                      filename: str, content: bytes) -> dict:
+    """导入预览：与真实导入同一套解析与去重，但不写任何东西。"""
+    plan = _plan_import(session, owner_id, bank, filename, content)
+    return {
+        "bank": plan["bank"], "filename": filename, "rows": plan["rows"],
+        "to_create": len(plan["to_create"]), "duplicates": plan["duplicates"],
+        "by_status": plan["by_status"], "invalid": plan["invalid"],
+        "needs_review": plan["needs_review"], "truncated": plan["truncated"],
+        "sample": [{"line": line, "stem": question.stem[:120], "status": question.status}
+                   for line, _item, question in plan["to_create"][:5]],
+    }
+
+
+def import_bank_file(session: Session, owner_id: int, bank: QuestionBank,
+                     filename: str, content: bytes) -> dict:
+    """解析并导入目标题库；先完成整份解析，再写题目，避免坏文件留下半份数据。"""
+    plan = _plan_import(session, owner_id, bank, filename, content)
+    category_cache: dict[str, int | None] = {}
+    created = 0
+    for _line, item, question in plan["to_create"]:
+        path = item["category"]
+        if path and path not in category_cache:
+            category_cache[path] = resolve_category_path(session, owner_id, path)
+        question.category_id = category_cache.get(path) if path else None
         session.add(question)
         created += 1
-        by_status[question.status] = by_status.get(question.status, 0) + 1
     try:
         session.commit()
     except Exception:
@@ -327,9 +352,9 @@ def import_bank_file(session: Session, owner_id: int, bank: QuestionBank,
     return {
         "bank": bank.name,
         "created": created,
-        "duplicates": duplicates,
-        "by_status": by_status,
-        "invalid": invalid,
-        "needs_review": needs_review,
-        "truncated": truncated,
+        "duplicates": plan["duplicates"],
+        "by_status": plan["by_status"],
+        "invalid": plan["invalid"],
+        "needs_review": plan["needs_review"],
+        "truncated": plan["truncated"],
     }

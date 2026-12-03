@@ -85,6 +85,51 @@ def create_bank(session: Session, owner_id: int, name: str, description: str = "
     return {"id": bank.id, "name": bank.name, "description": bank.description}
 
 
+def rename_bank(session: Session, owner_id: int, bank_id: int, name: str,
+                 description: str | None = None) -> dict:
+    """重命名题库；同名题库明确失败，描述传 None 表示不改。"""
+    if not name.strip():
+        raise MaintenanceError("invalid_bank", "题库名称不能为空")
+    bank = owned_bank(session, owner_id, bank_id)
+    existing = session.exec(select(QuestionBank).where(
+        QuestionBank.owner_id == owner_id, QuestionBank.name == name.strip(),
+        QuestionBank.id != bank_id)).first()
+    if existing:
+        raise MaintenanceError("duplicate_bank", f"同名题库已存在：{existing.id}")
+    bank.name = name.strip()
+    if description is not None:
+        bank.description = description
+    session.add(bank)
+    session.commit()
+    session.refresh(bank)
+    return {"id": bank.id, "name": bank.name, "description": bank.description, "is_default": bank.is_default}
+
+
+def list_categories(session: Session, owner_id: int) -> list[dict]:
+    """分类树；孤儿节点（父分类被删）按根节点展示。"""
+    categories = session.exec(select(Category).where(Category.owner_id == owner_id)
+                              .order_by(Category.id)).all()
+    nodes = {c.id: {"id": c.id, "name": c.name, "children": []} for c in categories}
+    roots: list[dict] = []
+    for category in categories:
+        if category.parent_id and category.parent_id in nodes:
+            nodes[category.parent_id]["children"].append(nodes[category.id])
+        else:
+            roots.append(nodes[category.id])
+    return roots
+
+
+def create_category(session: Session, owner_id: int, name: str, parent_id: int | None = None) -> dict:
+    if not name.strip():
+        raise MaintenanceError("invalid_input", "分类名称不能为空")
+    owned_category(session, owner_id, parent_id)
+    category = Category(owner_id=owner_id, name=name.strip(), parent_id=parent_id)
+    session.add(category)
+    session.commit()
+    session.refresh(category)
+    return {"id": category.id, "name": category.name, "parent_id": category.parent_id}
+
+
 def search_questions(session: Session, owner_id: int, *, q: str = "", bank_id: int | None = None,
                      status: str | None = None, limit: int = 20, offset: int = 0) -> dict:
     """按关键词、题库和状态检索题目，结果按最近创建排序。"""

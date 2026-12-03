@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     model_structured_mode: str = "json_object"
     # 单次 Agent Run 从入队到结束的总时限；超过且未开始的排队 run 会被直接失败
     agent_run_timeout_seconds: int = Field(default=600, ge=10)
+    # R2 审批卡片有效期；过期后批准会被判为 expired，run 回队让模型重新出预览
+    agent_approval_ttl_hours: int = Field(default=72, ge=1)
 
     schedule_algorithm: str = "simple"  # simple | fsrs
 
