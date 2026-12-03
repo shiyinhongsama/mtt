@@ -14,19 +14,62 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
+from pathlib import Path
 
 from sqlmodel import Session, select
 
 from mtt.agent_runtime import events, runs, service
-from mtt.agent_runtime.checkpoint import thread_id_for
+from mtt.agent_runtime.checkpoint import build_checkpointer, thread_id_for
 from mtt.agent_runtime.graph import build_graph
 from mtt.agent_runtime.models import AgentMessage, AgentRun
 from mtt.agent_runtime.runs import DEFAULT_LEASE_SECONDS
 from mtt.agent_runtime.service import AgentRuntimeError
+from mtt.config import Settings, settings
 from mtt.db import engine as default_engine
 from mtt.llm.gateway import ModelError, ModelGateway, get_gateway
 
 log = logging.getLogger("mtt.agent_worker")
+
+HEARTBEAT_FILE = "agent-worker.heartbeat"
+
+
+def heartbeat_path(data_dir: str | None = None) -> Path:
+    return Path(data_dir or settings.data_dir) / HEARTBEAT_FILE
+
+
+def write_heartbeat(worker_id: str, *, data_dir: str | None = None, now: float | None = None) -> Path:
+    """每轮循环写一次；Compose healthcheck 与 `mtt agent-worker --healthcheck` 都读它。"""
+    path = heartbeat_path(data_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"at": now or time.time(), "worker_id": worker_id}), encoding="utf-8")
+    return path
+
+
+def heartbeat_age(*, data_dir: str | None = None, now: float | None = None) -> float | None:
+    """心跳距今秒数；文件缺失或损坏返回 None。"""
+    try:
+        payload = json.loads(heartbeat_path(data_dir).read_text(encoding="utf-8"))
+        return max(0.0, (now or time.time()) - float(payload["at"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def deployment_check(config: Settings = settings, *, data_dir: str | None = None) -> dict:
+    """`mtt agent-worker --check`：数据库/checkpointer、模型连通性、心跳文件可写；永不抛错，不输出凭证。"""
+    report: dict = {"ok": False, "database": config.database_url.split(":", 1)[0], "checkpoint": "skipped",
+                    "model": {"ok": False, "error": "not run"}, "data_dir": "ok"}
+    try:
+        report["checkpoint"] = "ok" if build_checkpointer(config) is not None else "skipped (sqlite)"
+    except Exception as exc:  # noqa: BLE001 - 部署检查要把失败原因带回去
+        report["checkpoint"] = f"error: {type(exc).__name__}: {str(exc)[:160]}"
+    report["model"] = get_gateway(config).ping()
+    try:
+        write_heartbeat("deployment-check", data_dir=data_dir)
+    except OSError as exc:
+        report["data_dir"] = f"error: {exc}"
+    report["ok"] = (report["checkpoint"].startswith(("ok", "skipped")) and report["model"]["ok"]
+                    and report["data_dir"] == "ok")
+    return report
 
 
 class _LeaseHeartbeat:
@@ -84,17 +127,17 @@ class AgentWorker:
     # ---------- 对外 ----------
 
     def run_forever(self, *, stop: threading.Event | None = None,
-                    on_idle: Callable[[], None] | None = None) -> None:
-        """阻塞循环；单次异常只记日志，队列不会因为一个坏 run 停摆。"""
+                    on_tick: Callable[[], None] | None = None) -> None:
+        """阻塞循环；单次异常只记日志，队列不会因为一个坏 run 停摆。每轮结束调用 on_tick（写心跳）。"""
         while stop is None or not stop.is_set():
             try:
                 worked = self.run_once()
             except Exception:  # noqa: BLE001
                 log.exception("worker %s iteration failed", self.worker_id)
                 worked = None
+            if on_tick:
+                on_tick()
             if worked is None:
-                if on_idle:
-                    on_idle()
                 time.sleep(self.poll_seconds)
 
     def run_once(self) -> int | None:

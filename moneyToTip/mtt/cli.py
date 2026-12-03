@@ -7,9 +7,12 @@
     mtt question-add --stem "..." --answer "..." [--options "甲|乙|丙"]
     mtt question-import questions.json   # 批量导入（JSON 数组，同 question-add 字段）
     mtt question-list [--status pending] [--confirm-all]
+    mtt agent-worker               # 独立 Agent worker（领取 run、调模型、写回复与事件）
+    mtt agent-worker --check      # 部署检查：checkpointer、模型连通性、心跳文件
 """
 
 import json
+import logging
 import secrets
 
 import typer
@@ -17,6 +20,8 @@ import uvicorn
 from sqlmodel import Session, select
 
 from mtt.agent import app as agent_app
+from mtt.agent_runtime.checkpoint import build_checkpointer
+from mtt.agent_runtime.worker import AgentWorker, deployment_check, heartbeat_age, write_heartbeat
 from mtt.corpus.models import Question
 from mtt.corpus.service import create_question, resolve_category_path, to_dict
 from mtt.db import engine, init_db
@@ -37,6 +42,37 @@ def init_db_cmd() -> None:
     """初始化数据库（建表）。"""
     init_db()
     typer.echo("database initialized.")
+
+
+@app.command(name="agent-worker")
+def agent_worker(
+    once: bool = typer.Option(False, "--once", help="只处理一个 run 就退出（调试或外部调度）。"),
+    check: bool = typer.Option(False, "--check", help="部署检查：checkpointer 建表、模型连通性、心跳可写；JSON 输出。"),
+    healthcheck: bool = typer.Option(False, "--healthcheck", help="读心跳文件判断 worker 是否存活；过期退出码 1。"),
+    max_age: float = typer.Option(90.0, "--max-age", help="--healthcheck 心跳超过多少秒视为失效。"),
+    worker_id: str | None = typer.Option(None, "--worker-id", help="默认 主机:进程:随机串。"),
+    lease_seconds: float = typer.Option(60.0, "--lease-seconds", min=1.0, help="租约时长；心跳每 lease/3 续一次。"),
+    poll_seconds: float = typer.Option(1.0, "--poll-seconds", min=0.05, help="队列空时的轮询间隔。"),
+) -> None:
+    """独立 Agent worker：领取 run、调用模型、写回复与事件（设计 D2）。"""
+    if healthcheck:
+        age = heartbeat_age()
+        if age is None or age > max_age:
+            typer.echo(json.dumps({"ok": False, "age": age, "max_age": max_age}))
+            raise typer.Exit(1)
+        typer.echo(json.dumps({"ok": True, "age": round(age, 3)}))
+        return
+    if check:
+        report = deployment_check()
+        typer.echo(json.dumps(report, ensure_ascii=False, indent=2))
+        raise typer.Exit(0 if report["ok"] else 1)
+
+    worker = AgentWorker(worker_id=worker_id, checkpointer=build_checkpointer(),
+                         lease_seconds=lease_seconds, poll_seconds=poll_seconds)
+    if once:
+        raise typer.Exit(0 if worker.run_once() is not None else 1)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    worker.run_forever(on_tick=lambda: write_heartbeat(worker.worker_id))
 
 
 @app.command(name="user-create")

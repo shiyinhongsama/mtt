@@ -12,6 +12,7 @@
 # 常用维护命令：
 #   docker compose exec moneytotip uv run --no-sync mtt seed-dev admin   # 幂等建管理员与示例题
 #   docker compose exec moneytotip uv run --no-sync mtt question-import /app/data/x.json # 导题（先把文件放进数据卷）
+#   docker compose exec moneytotip-agent-worker uv run --no-sync mtt agent-worker --check  # worker 部署检查
 #   docker compose down            # 停止（数据保留在卷里）
 #   docker compose up -d           # 再启动
 
@@ -61,6 +62,33 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    restart: unless-stopped
+
+  # B2：独立 Agent worker（设计 D2）。API 只入队与查询，模型故障不影响学习接口。
+  # 等 API 健康后再启动，保证 Alembic 迁移已由 API 的 startup 完成。
+  moneytotip-agent-worker:
+    image: moneytotip:latest
+    container_name: moneytotip-agent-worker
+    command: ["uv", "run", "--no-sync", "mtt", "agent-worker"]
+    environment:
+      TZ: Asia/Shanghai
+      MTT_DATABASE_URL: postgresql+psycopg://${MTT_POSTGRES_USER}:${MTT_POSTGRES_PASSWORD}@db:5432/${MTT_POSTGRES_DB}
+      MTT_MODEL_API_KEY: ${MTT_MODEL_API_KEY:-}
+      MTT_MODEL_BASE_URL: ${MTT_MODEL_BASE_URL:-https://api.minimaxi.com/v1}
+      MTT_MODEL_NAME: ${MTT_MODEL_NAME:-MiniMax-M3.1-Flash}
+      MTT_MODEL_STRUCTURED_MODE: ${MTT_MODEL_STRUCTURED_MODE:-json_object}
+    volumes:
+      - mt-data:/app/data          # 心跳文件与后续 artifact
+    depends_on:
+      moneytotip:
+        condition: service_healthy
+    # worker 每轮循环写 /app/data/agent-worker.heartbeat；90 秒没有心跳即视为卡死
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json,sys,time;sys.exit(0 if time.time()-json.load(open('/app/data/agent-worker.heartbeat'))['at']<90 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     restart: unless-stopped
 
 volumes:
