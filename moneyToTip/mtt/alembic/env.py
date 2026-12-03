@@ -9,6 +9,7 @@ import mtt.corpus.models  # noqa: F401
 import mtt.generate.models  # noqa: F401
 import mtt.identity.models  # noqa: F401
 import mtt.schedule.models  # noqa: F401
+import mtt.agent_runtime.models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

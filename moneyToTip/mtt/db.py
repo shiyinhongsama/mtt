@@ -45,6 +45,7 @@ def run_migrations() -> None:
     import mtt.capture.models  # noqa: F401
     import mtt.schedule.models  # noqa: F401
     import mtt.generate.models  # noqa: F401
+    import mtt.agent_runtime.models  # noqa: F401
 
     tables = set(inspect(engine).get_table_names())
     config = _alembic_config()

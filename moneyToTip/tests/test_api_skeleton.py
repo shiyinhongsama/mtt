@@ -48,7 +48,13 @@ def test_startup_initializes_memory_schema_and_backup(client):
     assert {"due_at", "stability_days", "interval_minutes", "algorithm_version"} <= columns
     with engine.connect() as conn:
         version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert version == "0004_postgres_baseline"
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    root = Path(__file__).parents[1] / "mtt"
+    cfg = Config(str(root / "alembic.ini"))
+    cfg.set_main_option("script_location", str(root / "alembic"))
+    assert version == ScriptDirectory.from_config(cfg).get_current_head()
     stamp = datetime.now().strftime("%Y%m%d")
     suffix = "dump" if engine.dialect.name == "postgresql" else "db"
     backups = list((Path(settings.data_dir) / "backups").glob(f"mtt-{stamp}-*.{suffix}"))

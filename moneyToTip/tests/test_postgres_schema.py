@@ -12,9 +12,11 @@ def test_postgres_fresh_schema_and_extensions():
     init_db()
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
-    assert {"user", "questionbank", "question", "questionstate", "reviewlog"} <= tables
+    assert {"user", "questionbank", "question", "questionstate", "reviewlog",
+            "agentsession", "agentmessage", "agentrun", "agentstep", "agentapproval",
+            "agentartifact"} <= tables
     with engine.connect() as connection:
-        assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == "0004_postgres_baseline"
+        assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == "0005_agent_runtime"
         extensions = set(connection.exec_driver_sql(
             "SELECT extname FROM pg_extension WHERE extname IN ('vector','pg_trgm')"
         ).scalars())
