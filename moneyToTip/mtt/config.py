@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     # R2 审批卡片有效期；过期后批准会被判为 expired，run 回队让模型重新出预览
     agent_approval_ttl_hours: int = Field(default=72, ge=1)
 
+    # 启动时幂等创建管理员（Compose 用）；留空不自动创建。
+    # 密码省略则随机生成并仅在首次创建时打印到容器日志；已有账号永不重置密码。
+    admin_username: str = ""
+    admin_password: str = ""
+
     schedule_algorithm: str = "simple"  # simple | fsrs
 
     # 前端构建产物路径（独立工程 moneyToTipApp / moneyToTipConsole，留空自动探测）

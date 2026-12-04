@@ -34,6 +34,21 @@ def create_user(session: Session, username: str, password: str | None = None,
     return user, create_token(session, user)
 
 
+def ensure_admin(session: Session, username: str, password: str | None = None) -> tuple[User, bool, str | None]:
+    """确保管理员存在；返回 (user, created, generated_password)。
+
+    已存在时完全不动（不重置密码、不重复发放 token）；不存在才创建。
+    password 为空时随机生成并返回，仅供首次展示一次。
+    """
+    user = session.exec(select(User).where(User.username == username)).first()
+    if user is not None:
+        return user, False, None
+    generated = not password
+    actual = password or secrets.token_urlsafe(12)
+    user, _ = create_user(session, username, password=actual, role="admin")
+    return user, True, actual if generated else None
+
+
 def create_token(session: Session, user: User) -> str:
     token = secrets.token_urlsafe(32)
     session.add(ApiToken(token=token, user_id=user.id))

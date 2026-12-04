@@ -1,17 +1,21 @@
 """FastAPI 应用入口：uvicorn mtt.main:app。"""
 
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI
 from starlette.responses import RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlmodel import Session
 
 from mtt import __version__
 from mtt.agent_runtime.router import install_exception_handlers
 from mtt.api.router import api_router
 from mtt.config import settings
-from mtt.db import init_db
+from mtt.db import engine, init_db
+
+log = logging.getLogger("mtt.main")
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
@@ -87,6 +91,16 @@ def create_app() -> FastAPI:
     @app.on_event("startup")
     def on_startup() -> None:
         init_db()
+        if settings.admin_username:
+            from mtt.identity.service import ensure_admin
+            with Session(engine) as session:
+                user, created, generated = ensure_admin(session, settings.admin_username,
+                                                        settings.admin_password or None)
+            if created:
+                if generated:
+                    log.warning("已创建管理员 %s，初始密码：%s（仅此一次，请登录后修改）", settings.admin_username, generated)
+                else:
+                    log.info("已创建管理员 %s（密码来自 MTT_ADMIN_PASSWORD）", settings.admin_username)
         # 每日自动备份（R-data-01）：当天未备份则立即备份，之后每 12h 检查
         from mtt.data.service import auto_backup
         auto_backup()

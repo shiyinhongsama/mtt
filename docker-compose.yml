@@ -48,7 +48,7 @@ services:
     image: moneytotip:latest
     container_name: moneytotip
     ports:
-      - "8000:8000"
+      - "8001:8000"
     environment:
       TZ: Asia/Shanghai
       MTT_DATABASE_URL: postgresql+psycopg://${MTT_POSTGRES_USER}:${MTT_POSTGRES_PASSWORD}@db:5432/${MTT_POSTGRES_DB}
@@ -58,6 +58,9 @@ services:
       MTT_MODEL_NAME: ${MTT_MODEL_NAME:-MiniMax-M3.1-Flash}
       MTT_MODEL_STRUCTURED_MODE: ${MTT_MODEL_STRUCTURED_MODE:-json_object}
       MTT_AGENT_RUN_TIMEOUT_SECONDS: ${MTT_AGENT_RUN_TIMEOUT_SECONDS:-600}
+      # 首次启动幂等创建管理员；密码留空则随机生成并打印到本容器日志（仅此一次）
+      MTT_ADMIN_USERNAME: ${MTT_ADMIN_USERNAME:-admin}
+      MTT_ADMIN_PASSWORD: ${MTT_ADMIN_PASSWORD:-}
     volumes:
       - mt-data:/app/data          # 旧 SQLite、文档 artifacts 与备份（A1 不修改）
     depends_on:

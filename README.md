@@ -129,7 +129,16 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-创建管理员和示例题（幂等，已有账号不会重置密码或重复建题）：
+启动时会自动创建管理员 `admin`（`MTT_ADMIN_USERNAME` 可改）：
+
+- 在 `.env` 里设置 `MTT_ADMIN_PASSWORD` 就用它登录；
+- 留空则随机生成，首次创建时打印在 API 容器日志里：
+
+```bash
+docker compose logs moneytotip | grep 初始密码
+```
+
+重复启动不会重置已有账号的密码。需要示例题再执行（幂等）：
 
 ```bash
 docker compose exec moneytotip uv run --no-sync mtt seed-dev admin
