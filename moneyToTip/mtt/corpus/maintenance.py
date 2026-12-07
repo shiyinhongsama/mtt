@@ -10,7 +10,7 @@ from sqlmodel import Session, func, or_, select
 
 from mtt.corpus import transfer
 from mtt.corpus.models import Category, Question, QuestionBank
-from mtt.corpus.schemas import VALID_QTYPES, QuestionCreate, QuestionUpdate
+from mtt.corpus.schemas import VALID_QTYPES, BulkStatusUpdate, QuestionCreate, QuestionUpdate
 from mtt.corpus.service import create_question, ensure_default_bank, to_dict
 from mtt.corpus.validation import validate_question
 
@@ -249,3 +249,95 @@ def export_bank(session: Session, owner_id: int, bank_id: int, fmt: str) -> byte
         return json.dumps(transfer.export_bank_json(session, owner_id, bank),
                           ensure_ascii=False, indent=2).encode("utf-8")
     return transfer.export_bank_csv(session, owner_id, bank).encode("utf-8-sig")
+
+
+def descendant_category_ids(session: Session, owner_id: int, root_id: int) -> set[int]:
+    owned_category(session, owner_id, root_id)
+    categories = session.exec(select(Category).where(Category.owner_id == owner_id)).all()
+    children: dict[int | None, list[int]] = {}
+    for category in categories:
+        children.setdefault(category.parent_id, []).append(category.id)
+    ids = {root_id}
+    stack = [root_id]
+    while stack:
+        for child_id in children.get(stack.pop(), []):
+            if child_id not in ids:
+                ids.add(child_id)
+                stack.append(child_id)
+    return ids
+
+
+def filtered_questions(session: Session, owner_id: int, *, status: str | None = None,
+                       bank_id: int | None = None, qtype: str | None = None,
+                       category_id: int | None = None, difficulty: int | None = None,
+                       q: str | None = None):
+    """列表与批量状态操作共用的 owner 筛选；空 status 表示全部状态。"""
+    if status is not None and status and status not in STATUSES:
+        raise MaintenanceError("invalid_status", f"未知状态：{status}")
+    if bank_id is not None:
+        owned_bank(session, owner_id, bank_id)
+    stmt = select(Question).where(Question.owner_id == owner_id)
+    if status:
+        stmt = stmt.where(Question.status == status)
+    if bank_id is not None:
+        stmt = stmt.where(Question.bank_id == bank_id)
+    if qtype:
+        stmt = stmt.where(Question.qtype == qtype)
+    if difficulty is not None:
+        stmt = stmt.where(Question.difficulty == difficulty)
+    if category_id is not None:
+        stmt = stmt.where(Question.category_id.in_(descendant_category_ids(session, owner_id, category_id)))
+    if q and q.strip():
+        keyword = q.strip()
+        stmt = stmt.where(or_(Question.stem.contains(keyword),
+                              Question.answer.contains(keyword), Question.tags.contains(keyword)))
+    return stmt
+
+
+def bulk_set_question_status(session: Session, owner_id: int, payload: BulkStatusUpdate) -> dict:
+    """批量维护状态；允许部分失败并保留学习历史，单题失败不影响其他有效项。"""
+    if payload.target_status not in STATUSES:
+        raise MaintenanceError("invalid_status", f"未知目标状态：{payload.target_status}")
+    excluded = set(payload.excluded_ids)
+    if payload.all_filtered:
+        stmt = filtered_questions(
+            session, owner_id, status=payload.source_status, bank_id=payload.bank_id,
+            qtype=payload.qtype, category_id=payload.category_id,
+            difficulty=payload.difficulty, q=payload.q,
+        )
+        rows = [row for row in session.exec(stmt).all() if row.id not in excluded]
+        failures = []
+        requested_count = len(rows)
+    else:
+        ids = list(dict.fromkeys(payload.ids))
+        if not ids:
+            raise MaintenanceError("invalid_input", "至少选择一道题")
+        rows = session.exec(select(Question).where(
+            Question.owner_id == owner_id, Question.id.in_(ids))).all()
+        by_id = {row.id: row for row in rows}
+        failures = [{"id": question_id, "stem": "", "reason": "题目不存在"}
+                    for question_id in ids if question_id not in by_id]
+        rows = [by_id[question_id] for question_id in ids if question_id in by_id]
+        requested_count = len(ids)
+    if len(rows) > 1000:
+        raise MaintenanceError("bulk_limit", "一次最多处理 1000 道，请缩小筛选范围")
+
+    changed: list[int] = []
+    unchanged: list[int] = []
+    for question in rows:
+        if question.status == payload.target_status:
+            unchanged.append(question.id)
+            continue
+        if payload.target_status == "active":
+            errors = validate_question(question)
+            if errors:
+                failures.append({"id": question.id, "stem": question.stem,
+                                 "reason": "；".join(errors)})
+                continue
+        question.status = payload.target_status
+        session.add(question)
+        changed.append(question.id)
+    session.commit()
+    return {"matched": requested_count,
+            "target_status": payload.target_status, "changed_ids": changed,
+            "unchanged_ids": unchanged, "failures": failures}

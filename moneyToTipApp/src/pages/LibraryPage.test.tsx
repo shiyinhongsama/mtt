@@ -30,9 +30,9 @@ it("searches, selects, and reports partial bulk confirmation failures", async ()
     if (url.startsWith("/api/v1/questions?")) {
       return Response.json({ total: 2, items: [question(1, "事务与隔离"), question(2, "缺失答案的题")] });
     }
-    if (url === "/api/v1/questions/bulk-confirm" && init?.method === "POST") {
-      expect(JSON.parse(String(init.body))).toEqual({ ids: [1] });
-      return Response.json({ confirmed_ids: [1], failures: [{ id: 2, reason: "答案不能为空" }] });
+    if (url === "/api/v1/questions/bulk-status" && init?.method === "POST") {
+      expect(JSON.parse(String(init.body))).toMatchObject({ ids: [1], all_filtered: false, target_status: "active" });
+      return Response.json({ changed_ids: [1], unchanged_ids: [], failures: [{ id: 2, stem: "缺失答案的题", reason: "答案不能为空" }] });
     }
     throw new Error(`Unexpected request: ${url}`);
   }));
@@ -42,8 +42,34 @@ it("searches, selects, and reports partial bulk confirmation failures", async ()
   expect(await screen.findByRole("heading", { name: "事务与隔离" })).toBeVisible();
   await user.click(screen.getByRole("checkbox", { name: "选择事务与隔离" }));
   expect(screen.getByText("已选 1 项")).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "批量确认" }));
-  expect(await screen.findByText("1 道已确认，1 道需要修正")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "设为复习中" }));
+  expect(await screen.findByText("1 道已设为复习中，1 道未处理")).toBeVisible();
+});
+
+it("selects all filtered results, excludes one item, and suspends the remainder", async () => {
+  setToken("valid");
+  const user = userEvent.setup();
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.startsWith("/api/v1/questions?")) {
+      return Response.json({ total: 30, items: [question(1, "事务与隔离"), question(2, "锁与可见性")] });
+    }
+    if (url === "/api/v1/questions/bulk-status" && init?.method === "POST") {
+      expect(JSON.parse(String(init.body))).toMatchObject({
+        ids: [], all_filtered: true, excluded_ids: [2], target_status: "suspended",
+      });
+      return Response.json({ changed_ids: Array.from({ length: 29 }, (_, index) => index + 1), unchanged_ids: [], failures: [] });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  }));
+  renderPage();
+
+  await user.click(await screen.findByRole("checkbox", { name: "全选本页" }));
+  await user.click(screen.getByRole("button", { name: "选择筛选出的全部 30 道" }));
+  await user.click(screen.getByRole("checkbox", { name: "选择锁与可见性" }));
+  expect(screen.getByText("已选 29 项")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "设为已暂停" }));
+  expect(await screen.findByText("29 道已暂停")).toBeVisible();
 });
 
 it("asks before closing a dirty editor without using native confirmation", async () => {

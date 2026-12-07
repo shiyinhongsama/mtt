@@ -13,7 +13,7 @@ export default function QuestionList({ items, selected, onSelect, onEdit }: {
   return <div className={styles.list}>{items.map((question) => (
     <article className={styles.item} key={question.id}>
       <div className={styles.select}>
-        <input type="checkbox" aria-label={`选择${question.stem}`} checked={selected.has(question.id)} disabled={question.status !== "pending"} onChange={() => onSelect(question.id)} />
+        <input type="checkbox" aria-label={`选择${question.stem}`} checked={selected.has(question.id)} onChange={() => onSelect(question.id)} />
       </div>
       <div className={styles.content}>
         <div className={styles.meta}><span>{statusLabels[question.status]}</span><span>{question.qtype}</span><span>难度 {question.difficulty}</span></div>

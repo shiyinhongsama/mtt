@@ -11,6 +11,14 @@
 .hint { margin: 12px 2px 16px; color: var(--color-muted); font-size: 11px; line-height: 1.65; }
 .notice { display: flex; align-items: center; justify-content: space-between; margin: 12px 0; padding: 9px 10px 9px 14px; border: 1px solid color-mix(in srgb, var(--color-success) 18%, transparent); border-radius: 13px; background: var(--color-success-soft); color: var(--color-success); font-size: 13px; }
 .notice button { width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: inherit; font-size: 20px; cursor: pointer; }
+.selectionControls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }
+.selectionControls label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--color-muted); font-size: 13px; cursor: pointer; }
+.selectionControls input { width: 20px; height: 20px; accent-color: var(--color-accent); }
+.selectionControls button { min-height: 44px; padding-inline: 10px; font-size: 12px; }
+.allFiltered { color: var(--color-accent); font-size: 12px; }
+.failures { flex: 0 0 100%; color: var(--color-danger); font-size: 12px; line-height: 1.65; }
+.failures summary { min-height: 44px; cursor: pointer; line-height: 44px; }
+.failures li { overflow-wrap: anywhere; }
 .pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; color: var(--color-muted); font-size: 12px; }
 .pagination button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface); color: var(--color-ink); cursor: pointer; }
 .pagination button:disabled { opacity: .38; cursor: default; }

@@ -12,13 +12,15 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
-from sqlmodel import Session, func, or_, select
+from sqlmodel import Session, func, select
 
 from mtt.corpus import transfer
+from mtt.corpus.maintenance import MaintenanceError, bulk_set_question_status, filtered_questions
 from mtt.corpus.models import Category, Question, QuestionBank
 from mtt.corpus.schemas import (
     VALID_QTYPES,
     BankCreate,
+    BulkStatusUpdate,
     CategoryCreate,
     QuestionCreate,
     QuestionUpdate,
@@ -171,47 +173,20 @@ def list_questions(status: str | None = "active", bank_id: int | None = None,
     status 传空字符串表示全部状态；category_id 含全部后代分类；
     q 匹配题面/答案/标签（不区分大小写）。
     """
-    stmt = select(Question).where(Question.owner_id == user.id)
-    if status:
-        stmt = stmt.where(Question.status == status)
-    if bank_id is not None:
-        stmt = stmt.where(Question.bank_id == bank_id)
-    if qtype:
-        stmt = stmt.where(Question.qtype == qtype)
-    if difficulty is not None:
-        stmt = stmt.where(Question.difficulty == difficulty)
-    if category_id is not None:
-        root = session.get(Category, category_id)
-        if root is None or root.owner_id != user.id:
-            raise HTTPException(404, "category not found")
-        ids = _descendant_category_ids(session, user, category_id)
-        stmt = stmt.where(Question.category_id.in_(ids))
-    if q and q.strip():
-        kw = q.strip()
-        stmt = stmt.where(or_(Question.stem.contains(kw),
-                              Question.answer.contains(kw),
-                              Question.tags.contains(kw)))
+    try:
+        stmt = filtered_questions(
+            session, user.id, status=status, bank_id=bank_id, qtype=qtype,
+            category_id=category_id, difficulty=difficulty, q=q,
+        )
+    except MaintenanceError as exc:
+        status_code = 404 if exc.code.endswith("_not_found") else 422
+        raise HTTPException(status_code, exc.message) from exc
 
     total = session.exec(select(func.count()).select_from(stmt.subquery())).one()
     rows = session.exec(
         stmt.order_by(Question.id.desc())
         .offset((page - 1) * page_size).limit(page_size)).all()
     return {"total": total, "items": [to_dict(x) for x in rows]}
-
-
-def _descendant_category_ids(session: Session, user: User, root_id: int) -> set[int]:
-    cats = session.exec(select(Category).where(Category.owner_id == user.id)).all()
-    children: dict[int | None, list[int]] = {}
-    for c in cats:
-        children.setdefault(c.parent_id, []).append(c.id)
-    ids = {root_id}
-    stack = [root_id]
-    while stack:
-        for cid in children.get(stack.pop(), []):
-            if cid not in ids:
-                ids.add(cid)
-                stack.append(cid)
-    return ids
 
 
 @router.post("", status_code=201)
@@ -250,6 +225,18 @@ def bulk_confirm(payload: dict[str, list[int]], user: User = Depends(get_current
         confirmed.append(question_id)
     session.commit()
     return {"confirmed_ids": confirmed, "failures": failures}
+
+
+@router.post("/bulk-status")
+def bulk_status(payload: BulkStatusUpdate, user: User = Depends(get_current_user),
+                session: Session = Depends(get_session)) -> dict:
+    """批量状态维护；all_filtered 时由服务端按列表同条件重新取数。"""
+    try:
+        return bulk_set_question_status(session, user.id, payload)
+    except MaintenanceError as exc:
+        session.rollback()
+        status_code = 404 if exc.code.endswith("_not_found") else 422
+        raise HTTPException(status_code, exc.message) from exc
 
 
 @router.get("/{question_id}")

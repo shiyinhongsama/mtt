@@ -73,7 +73,7 @@ flowchart LR
 
 | 能力 | 已实现体验 |
 |---|---|
-| **题库管理** | 题库 → `::` 层级分类 → 五种题型；Markdown 内容、标签、难度、来源与状态；按题库导出 JSON / CSV，导入 JSON / CSV / TSV 并查看逐行报告 |
+| **题库管理** | 题库 → `::` 层级分类 → 五种题型；跨页/筛选全选与批量状态维护；Markdown 内容、标签、难度、来源与状态；按题库导出 JSON / CSV，导入 JSON / CSV / TSV 并查看逐行报告 |
 | **Agent CLI + Skill** | `mtt agent` 提供 JSON 化的出题、查重、检索、修改、状态维护与导入导出；`skills/mtt-question-bank` 引导 AI Agent 安全操作 |
 | **专注刷题** | 到期题优先、新题补足、四档评分预览、会话内重学 |
 | **学习计划** | 多个计划各自绑定题库与每日目标；今日页逐个展示进度和入口，每个计划单独完成一轮，完成的会话不会被重放 |
@@ -359,6 +359,8 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 
 **2026-12-03 Agent B2 交付（含 A3）**：`/api/v1/agent` 提供会话 CRUD/归档、幂等发消息（201 新建 / 200 重放）、Run 列表/详情/取消与 SSE 事件流（`0006_agent_events` 落库，`Last-Event-ID` 续传，终态发 close）。Run 状态机与数据库队列：Postgres `FOR UPDATE SKIP LOCKED` 领取、后台线程续租、过期租约接管、协作式取消、排队超时清扫。`mtt agent-worker` 独立进程运行 LangGraph route→generate→respond 图，显式模式直映意图，auto 模式结构化路由且失败降级；回复/事件/终态同一事务，接管重跑不会重复回复。A3：`thread_id` 只由 `run_id` 派生、Postgres checkpointer strict msgpack、`--check` 部署检查、checkpoint 不含 Key 有测试。Compose 新增 `moneytotip-agent-worker` 与心跳健康检查。隔离 SQLite 全套 **157 项**通过，含 API↔worker 端到端、API 重启后历史仍在、模型故障不影响复习接口。**待补：** 真实 Postgres 上的 `SKIP LOCKED`、`PostgresSaver.setup()` 与 Compose 健康检查。
 
+**2026-12-08 题库批量维护**：App 支持所有状态题目勾选、跨页选择、全部筛选结果选择及个别排除；可批量设为复习中、待确认、需修正和已暂停。新增 `/questions/bulk-status`，列表与批量共用 owner 筛选，active 逐题校验并返回失败原因。后端 **195 项**、App **77 项**、核心 E2E **4 项**、视觉 **3 项**通过，OpenAPI 类型已更新，Compose 三服务 healthy。
+
 ## 🗺️ 路线图
 
 - [x] 题库、训练计划、AI 讲题、统计、管理后台骨架
@@ -393,6 +395,7 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 - [题库导出导入实施计划](docs/superpowers/plans/2026-11-26-bank-transfer.md)
 - [现代学习端与 Capacitor 设计](docs/superpowers/specs/2026-12-01-modern-app-shell-design.md)
 - [现代学习端与 Capacitor 实施计划](docs/superpowers/plans/2026-12-01-modern-app-shell.md)
+- [题库批量选择与状态维护](docs/superpowers/plans/2026-12-08-library-bulk-actions.md)
 - [Agent 题库 CLI 与 Skill 设计](docs/superpowers/specs/2026-12-01-agent-cli-skill-design.md)
 - [Agent 题库 CLI 与 Skill 实施计划](docs/superpowers/plans/2026-12-01-agent-cli-skill.md)
 - [管理端智能体设计](docs/superpowers/specs/2026-12-01-console-agent-design.md)

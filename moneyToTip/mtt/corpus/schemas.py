@@ -40,3 +40,16 @@ class CategoryCreate(BaseModel):
 class BankCreate(BaseModel):
     name: str
     description: str = ""
+
+
+class BulkStatusUpdate(BaseModel):
+    ids: list[int] = Field(default_factory=list, max_length=1000)
+    all_filtered: bool = False
+    excluded_ids: list[int] = Field(default_factory=list, max_length=1000)
+    source_status: str | None = None
+    q: str = ""
+    bank_id: int | None = None
+    category_id: int | None = None
+    qtype: str | None = None
+    difficulty: int | None = Field(default=None, ge=1, le=5)
+    target_status: str
