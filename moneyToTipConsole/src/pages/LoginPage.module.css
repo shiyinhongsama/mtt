@@ -1,0 +1,27 @@
+.page { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr); min-height: 100dvh; overflow: hidden; background: var(--console-surface); }
+.brandPanel { position: relative; display: flex; flex-direction: column; justify-content: center; padding: clamp(40px, 8vw, 110px); overflow: hidden; background: linear-gradient(145deg, #282554, #5148a6); color: white; }
+.brandPanel::before { position: absolute; top: -150px; right: -110px; width: 420px; height: 420px; border: 1px solid rgb(255 255 255 / 12%); border-radius: 50%; box-shadow: 0 0 0 55px rgb(255 255 255 / 3%), 0 0 0 120px rgb(255 255 255 / 2%); content: ""; }
+.brandPanel::after { position: absolute; right: 12%; bottom: -100px; width: 280px; height: 280px; border-radius: 50%; background: rgb(255 255 255 / 4%); filter: blur(2px); content: ""; }
+.brandMark { position: relative; z-index: 1; display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 28px; border: 1px solid rgb(255 255 255 / 18%); border-radius: 16px; background: rgb(255 255 255 / 10%); font-size: 25px; backdrop-filter: blur(8px); }
+.eyebrow { position: relative; z-index: 1; color: rgb(255 255 255 / 62%); font-size: 10px; letter-spacing: .16em; }
+.title { position: relative; z-index: 1; margin: 16px 0; color: white !important; font-size: clamp(36px, 4vw, 58px) !important; font-weight: 750 !important; line-height: 1.25 !important; letter-spacing: -.045em; }
+.description { position: relative; z-index: 1; max-width: 32em; color: rgb(255 255 255 / 70%); font-size: 16px; line-height: 1.8; }
+.feature { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; margin-top: 26px; color: rgb(255 255 255 / 75%); font-size: 12px; }
+.card { align-self: center; width: min(420px, calc(100% - 40px)); margin: 40px auto; padding: clamp(26px, 4vw, 42px); border: 1px solid var(--console-line); border-radius: 24px; background: var(--console-surface); box-shadow: 0 20px 60px rgb(32 36 53 / 10%); }
+.cardHeader { margin-bottom: 28px; }
+.cardTitle { margin: 0 0 7px; font-size: 28px; letter-spacing: -.035em; }
+.submit { height: 46px; margin-top: 8px; font-weight: 650; }
+.footer { margin: 26px 0 0; color: var(--console-muted); font-size: 11px; text-align: center; letter-spacing: .04em; }
+@media (max-width: 800px) {
+  .page { display: flex; flex-direction: column; background: linear-gradient(180deg, #373064 0, #5148a6 190px, var(--console-canvas) 190px); }
+  .brandPanel { flex: 0 0 auto; min-height: 250px; padding: 34px 24px 70px; background: transparent; }
+  .brandPanel::before, .brandPanel::after { display: none; }
+  .brandMark { width: 42px; height: 42px; margin-bottom: 14px; border-radius: 13px; }
+  .title { margin: 10px 0 0; font-size: 30px !important; }
+  .title br { display: none; }
+  .description { margin-top: 10px; font-size: 13px; }
+  .eyebrow { font-size: 9px; }
+  .feature { display: none; }
+  .card { position: relative; z-index: 1; flex: 0 0 auto; margin: -42px auto 28px; padding: 26px 22px; }
+}
+@media (max-width: 380px) { .brandPanel { padding-inline: 20px; } .card { width: calc(100% - 28px); } }

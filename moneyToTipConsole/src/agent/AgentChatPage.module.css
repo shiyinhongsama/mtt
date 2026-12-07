@@ -1,0 +1,49 @@
+.workspace { display: flex; gap: 18px; height: calc(100dvh - 146px); min-height: 560px; }
+.sessionPanel { width: 260px; flex: 0 0 260px; padding: 16px 12px 16px 4px; border-right: 1px solid var(--console-line); }
+.newSession { margin-bottom: 12px; }
+.newSession button { min-height: 42px; border-radius: 12px; }
+.search { margin-bottom: 12px; }
+.sessionList { margin-inline: -4px; }
+.sessionList :global(.ant-list-items) { display: grid; gap: 6px; }
+.sessionItem { padding: 13px 12px !important; border: 1px solid transparent !important; border-radius: 13px; cursor: pointer; transition: background var(--console-fast), border-color var(--console-fast); }
+.sessionItem:hover { background: var(--console-surface-muted); }
+.sessionItem.selected { border-color: #ded9ff; background: var(--console-accent-soft); }
+.sessionTitleRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sessionActions { margin-top: 5px; }
+.conversation { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--console-line); border-radius: 20px; background: var(--console-surface); box-shadow: var(--console-shadow); }
+.conversationHeader { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 64px; padding: 12px 18px; border-bottom: 1px solid var(--console-line); background: rgb(255 255 255 / 92%); }
+.conversationTitle { font-size: 15px; font-weight: 700; }
+.conversationHeader button { min-height: 36px; }
+.runError { display: block; padding: 8px 18px; background: #fff0f2; font-size: 12px; }
+.messageList { flex: 1; overflow-y: auto; padding: 22px 22px 16px; scroll-behavior: smooth; }
+.message { display: flex; margin-bottom: 18px; }
+.message.user { justify-content: flex-end; }
+.bubble { max-width: min(82%, 760px); padding: 13px 16px; border: 1px solid var(--console-line); border-radius: 5px 16px 16px 16px; background: var(--console-surface-muted); color: var(--console-ink); line-height: 1.75; }
+.message.user .bubble { border: 0; border-radius: 16px 5px 16px 16px; background: var(--console-accent); color: white; box-shadow: 0 6px 16px rgb(98 86 217 / 16%); }
+.bubble :global(.ant-btn) { margin-top: 10px; }
+.processing { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--console-accent-soft); color: var(--console-accent-dark); font-size: 12px; }
+.processing::before { width: 7px; height: 7px; border-radius: 50%; background: var(--console-accent); content: ""; animation: breathe 1.2s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: .35; } to { opacity: 1; } }
+.empty { padding-top: 46px; }
+.suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 620px; margin: 18px auto 0; }
+.suggestions button { min-height: 40px; border-color: var(--console-line); border-radius: 12px; color: var(--console-accent-dark); }
+.composer { margin: 0 16px 16px; padding: 10px; border: 1px solid var(--console-line); border-radius: 16px; background: var(--console-surface); box-shadow: 0 8px 24px rgb(32 36 53 / 7%); }
+.composer:focus-within { border-color: var(--console-accent); box-shadow: 0 0 0 3px rgb(98 86 217 / 8%), 0 8px 24px rgb(32 36 53 / 7%); }
+.composerToolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 8px; }
+.modeSelect { width: 130px; }
+.composerHint { color: var(--console-muted); font-size: 10px; }
+.composerInput { display: flex; align-items: flex-end; gap: 10px; }
+.messageInput { padding: 8px 6px; border: 0 !important; box-shadow: none !important; resize: none !important; }
+.sendButton { min-width: 82px; height: 42px; flex: 0 0 auto; }
+.sessionDrawer :global(.ant-drawer-body) { padding: 16px 10px; }
+@media (max-width: 767px) {
+  .workspace { height: calc(100dvh - 110px); min-height: 500px; }
+  .conversation { border-radius: 16px; }
+  .conversationHeader { min-height: 56px; padding: 10px 12px; }
+  .messageList { padding: 16px 12px 12px; }
+  .bubble { max-width: 92%; padding: 11px 13px; }
+  .composer { margin: 0 8px 8px; padding: 8px; }
+  .composerHint { display: none; }
+  .sendButton { min-width: 68px; padding-inline: 12px; }
+  .empty { padding-top: 28px; }
+}

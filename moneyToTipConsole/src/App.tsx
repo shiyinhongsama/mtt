@@ -2,21 +2,26 @@ import {
   AppstoreOutlined,
   BellOutlined,
   DashboardOutlined,
+  DownOutlined,
   ImportOutlined,
   DatabaseOutlined,
   FolderOutlined,
+  LogoutOutlined,
   MenuOutlined,
+  ReadOutlined,
   RobotOutlined,
   SafetyCertificateOutlined,
   TeamOutlined,
+  UserOutlined,
 } from "@ant-design/icons";
-import { Badge, Button, Drawer, Grid, Layout, Menu, Typography } from "antd";
+import { Avatar, Badge, Button, Drawer, Dropdown, Grid, Layout, Menu, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { clearToken, getToken } from "./api";
 import { agentApi } from "./agent/api";
 import LoginPage from "./pages/LoginPage";
 import ConsoleRoutes from "./routes";
+import styles from "./App.module.css";
 
 type MenuEntry = { key: string; icon?: React.ReactNode; label: string; children?: { key: string; label: string }[] };
 
@@ -36,6 +41,18 @@ const MENU: MenuEntry[] = [
 ];
 
 const LEAVES = MENU.flatMap((item) => item.children ?? [item]);
+const DESCRIPTIONS: Record<string, string> = {
+  dashboard: "学习进度、待办与工作区概览",
+  "agent/chat": "用自然语言检索、整理和维护题库",
+  "agent/tasks": "跟踪运行、审批、产物和失败原因",
+  "agent/settings/models": "查看模型配置与真实连接状态",
+  banks: "组织学习内容和导入导出",
+  questions: "检索、编辑和维护题目",
+  categories: "维护题目的层级分类",
+  users: "管理账号与访问状态",
+  data: "备份、恢复与学习数据主权",
+  anki: "迁移 Anki 牌组与学习进度",
+};
 
 export default function App() {
   const [logged, setLogged] = useState(Boolean(getToken()));
@@ -46,7 +63,7 @@ export default function App() {
   const [pendingCount, setPendingCount] = useState(0);
 
   const screens = Grid.useBreakpoint();
-  const isMobile = !screens.md; // <768px：抽屉菜单 + 堆叠布局
+  const isMobile = !screens.md;
 
   useEffect(() => {
     const onExpired = () => setLogged(false);
@@ -79,12 +96,22 @@ export default function App() {
     setMenuOpen(false);
   };
 
+  const brand = (
+    <div className={styles.brand}>
+      <span className={styles.brandMark}><ReadOutlined /></span>
+      <div>
+        <span className={styles.brandName}>忙里偷题</span>
+        <span className={styles.brandEn}>MONEY TO TIP · CONSOLE</span>
+      </div>
+    </div>
+  );
+
   const menuEl = (
     <Menu
       mode={isMobile ? "vertical" : "inline"}
       selectedKeys={[page]}
       onClick={(event) => nav(event.key)}
-      style={{ background: "transparent", borderInlineEnd: "none" }}
+      className={styles.menu}
       items={MENU.map((item) => ({ key: item.key, icon: item.icon, label: item.label,
         children: item.children?.map((child) => ({ key: child.key, label: child.label })) }))}
     />
@@ -92,53 +119,61 @@ export default function App() {
 
   const pageTitle = LEAVES.find((item) => item.key === page)?.label;
   const header = (
-    <Layout.Header style={{
-      background: "#FBF9F4", borderBottom: "1px solid #CFC9BA",
-      display: "flex", alignItems: "center", justifyContent: "space-between",
-      padding: isMobile ? "0 16px" : "0 28px", height: 56, lineHeight: "56px",
-      position: "sticky", top: 0, zIndex: 10,
-    }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+    <Layout.Header className={`${styles.header} ${isMobile ? styles.mobileHeader : ""}`}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
         {isMobile && (
           <Button type="text" icon={<MenuOutlined />} onClick={() => setMenuOpen(true)}
-            aria-label="打开菜单" />
+            aria-label="打开菜单" className={styles.mobileMenuButton} />
         )}
-        <Typography.Title level={5} style={{ margin: 0, fontFamily: "'Noto Serif SC',serif" }}>
-          {pageTitle}
-        </Typography.Title>
+        <div className={styles.pageMeta}>
+          <Typography.Title level={1} className={styles.pageTitle}>{pageTitle}</Typography.Title>
+          <span className={styles.pageDescription}>{DESCRIPTIONS[page]}</span>
+        </div>
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div className={styles.headerActions}>
         <Badge count={pendingCount} size="small" offset={[-2, 2]}>
           <Button type="text" icon={<BellOutlined />} aria-label={`待审批 ${pendingCount} 项`}
-            onClick={() => navigate("/agent/tasks?status=waiting_approval")} />
+            className={styles.iconButton} onClick={() => navigate("/agent/tasks?status=waiting_approval")} />
         </Badge>
-        <Button onClick={() => { clearToken(); setLogged(false); }}>退出登录</Button>
+        <Dropdown
+          trigger={["click"]}
+          menu={{
+            items: [
+              { key: "users", icon: <UserOutlined />, label: "账户管理" },
+              { type: "divider" },
+              { key: "logout", icon: <LogoutOutlined />, label: "退出登录", danger: true },
+            ],
+            onClick: ({ key }) => {
+              if (key === "users") nav("users");
+              if (key === "logout") { clearToken(); setLogged(false); }
+            },
+          }}
+        >
+          <Button className={styles.userButton} aria-label="管理员菜单">
+            <Avatar size={28} icon={<UserOutlined />} style={{ background: "var(--console-accent)" }} />
+            <span className={styles.userName}>管理员</span>
+            <DownOutlined style={{ fontSize: 9 }} />
+          </Button>
+        </Dropdown>
       </div>
     </Layout.Header>
   );
 
   if (isMobile) {
     return (
-      <Layout style={{ minHeight: "100vh" }}>
+      <Layout className={styles.layout}>
         {header}
         <Drawer
           placement="left"
           open={menuOpen}
           onClose={() => setMenuOpen(false)}
-          width={230}
-          styles={{ body: { padding: 0, background: "#F4F1EA" } }}
+          width={280}
+          styles={{ body: { padding: 12 } }}
         >
-          <div style={{ padding: "20px 20px 12px" }}>
-            <Typography.Title level={4} style={{ fontFamily: "'Noto Serif SC',serif", margin: 0 }}>
-              忙里偷题
-            </Typography.Title>
-            <Typography.Text type="secondary" style={{ fontSize: 11, letterSpacing: 3 }}>
-              管理端 · CONSOLE
-            </Typography.Text>
-          </div>
+          <div className={styles.drawerBrand}>{brand}</div>
           {menuEl}
         </Drawer>
-        <Layout.Content style={{ padding: 16 }}>
+        <Layout.Content className={`${styles.content} ${styles.mobileContent} ${page.startsWith("agent/") ? styles.agentContent : ""}`}>
           <ConsoleRoutes />
         </Layout.Content>
       </Layout>
@@ -146,26 +181,19 @@ export default function App() {
   }
 
   return (
-    <Layout style={{ minHeight: "100vh" }}>
-      <Layout.Sider width={216} theme="light"
-        style={{ borderRight: "1px solid #CFC9BA", background: "#F4F1EA" }}>
-        <div style={{ padding: "22px 20px 18px" }}>
-          <Typography.Title level={4} style={{ fontFamily: "'Noto Serif SC',serif", margin: 0 }}>
-            忙里偷题
-          </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 11, letterSpacing: 3 }}>
-            MONEY TO TIP · 管理端
-          </Typography.Text>
-        </div>
+    <Layout className={styles.layout}>
+      <Layout.Sider width={236} theme="light" className={styles.sider}>
+        {brand}
         {menuEl}
-        <div style={{ position: "absolute", bottom: 18, left: 20, fontSize: 11, color: "#777268" }}>
-          Small tips, big steps.
+        <div className={styles.siderFooter}>
+          <strong>Small tips, big steps.</strong>
+          <span>让内容整理更轻，让长期记忆更稳。</span>
         </div>
       </Layout.Sider>
 
       <Layout>
         {header}
-        <Layout.Content style={{ padding: 28, maxWidth: 1080, width: "100%", margin: "0 auto" }}>
+        <Layout.Content className={`${styles.content} ${page.startsWith("agent/") ? styles.agentContent : ""}`}>
           <ConsoleRoutes />
         </Layout.Content>
       </Layout>

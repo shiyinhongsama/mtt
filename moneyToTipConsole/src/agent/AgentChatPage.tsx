@@ -11,6 +11,7 @@ import { useRunEvents } from "../agent/useRunEvents";
 import ApprovalCard from "../agent/components/ApprovalCard";
 import { MODE_LABELS, RUN_STATUS_COLORS, RUN_STATUS_LABELS } from "../agent/types";
 import type { AgentApproval, AgentMessage, AgentRun, AgentSession, SessionMode } from "../agent/types";
+import styles from "./AgentChatPage.module.css";
 
 const ACTIVE_STATUSES = new Set(["queued", "running", "waiting_approval"]);
 
@@ -191,11 +192,11 @@ export default function AgentChatPage() {
     : [];
 
   const sessionList = (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <Space style={{ marginBottom: 12 }}>
+    <div className={styles.sessionPanel}>
+      <Space className={styles.newSession}>
         <Button type="primary" icon={<PlusOutlined />} onClick={createSession} block>新建对话</Button>
       </Space>
-      <Input.Search placeholder="搜索会话" allowClear size="small" style={{ marginBottom: 8 }}
+      <Input.Search placeholder="搜索会话" allowClear className={styles.search}
         onChange={(e) => setSearch(e.target.value)} />
       {sessionsLoading ? <Spin style={{ marginTop: 32 }} /> : sessionsError ? (
         <Empty description={sessionsError}>
@@ -203,16 +204,14 @@ export default function AgentChatPage() {
         </Empty>
       ) : (
         <List
+          className={styles.sessionList}
           size="small"
           dataSource={sessions.filter((s) => !search || s.title.includes(search))}
           locale={{ emptyText: <Empty description="还没有会话，点击新建开始" /> }}
           renderItem={(session) => (
             <List.Item
+              className={`${styles.sessionItem} ${session.id === sessionId ? styles.selected : ""}`}
               onClick={() => { setParams({ session: String(session.id) }); setDrawerOpen(false); setActiveRun(null); }}
-              style={{
-                cursor: "pointer", padding: "10px 12px", borderRadius: 8,
-                background: session.id === sessionId ? "#ece7da" : "transparent",
-              }}
             >
               <div style={{ width: "100%" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -238,16 +237,16 @@ export default function AgentChatPage() {
   );
 
   return (
-    <div style={{ display: "flex", gap: 20, height: "calc(100vh - 130px)", minHeight: 480 }}>
+    <div className={styles.workspace}>
       {!isMobile && (
-        <div style={{ width: 250, flexShrink: 0, borderRight: "1px solid #e2dcce", paddingRight: 12, overflow: "auto" }}>
+        <aside className={styles.sessionPanel}>
           {sessionList}
-        </div>
+        </aside>
       )}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-        <Space style={{ marginBottom: 8 }} wrap>
+      <div className={styles.conversation}>
+        <div className={styles.conversationHeader}>
           {isMobile && <Button icon={<MenuOutlined />} onClick={() => setDrawerOpen(true)}>会话</Button>}
-          <Typography.Text strong>{current?.title || "智能体对话"}</Typography.Text>
+          <Typography.Text strong className={styles.conversationTitle}>{current?.title || "智能体对话"}</Typography.Text>
           {activeRun && (
             <Tag color={RUN_STATUS_COLORS[activeRun.status]} data-testid="run-status">
               {RUN_STATUS_LABELS[activeRun.status]}
@@ -261,33 +260,31 @@ export default function AgentChatPage() {
           {activeRun?.status === "failed" && (
             <Button size="small" onClick={() => { setInput(retryDraft); setActiveRun(null); }}>编辑后重发</Button>
           )}
-        </Space>
+        </div>
         {activeRun?.status === "failed" && (
-          <Typography.Text type="danger" style={{ fontSize: 12, marginBottom: 8 }}>
+          <Typography.Text type="danger" className={styles.runError}>
             {activeRun.error?.message ?? "运行失败"}（{activeRun.error?.code}）；已完成的操作不会自动回滚。
           </Typography.Text>
         )}
 
-        <div style={{ flex: 1, overflow: "auto", padding: "8px 4px" }} data-testid="message-list">
+        <div className={styles.messageList} data-testid="message-list">
           {messagesLoading ? <Spin style={{ display: "block", marginTop: 48, textAlign: "center" }} />
             : messagesError ? (
               <Empty description={messagesError}>
                 <Button onClick={() => sessionId != null && loadMessages(sessionId)}>重试</Button>
               </Empty>
             ) : messages.length === 0 && !activeRun ? (
-              <Empty description="发一条消息，让 Agent 帮你整理题库" style={{ marginTop: 64 }} />
+              <Empty className={styles.empty} description="从一个真实任务开始，让 Agent 帮你整理题库">
+                <div className={styles.suggestions}>
+                  {["列出我的题库", "检查待确认题目", "找出重复或需要修正的题"].map((suggestion) => (
+                    <Button key={suggestion} onClick={() => setInput(suggestion)}>{suggestion}</Button>
+                  ))}
+                </div>
+              </Empty>
             ) : (
               messages.map((item) => (
-                <div key={item.id} style={{
-                  marginBottom: 16, display: "flex",
-                  justifyContent: item.role === "user" ? "flex-end" : "flex-start",
-                }}>
-                  <div style={{
-                    maxWidth: "88%", padding: "10px 14px", borderRadius: 10,
-                    background: item.role === "user" ? "#2f3a2f" : "#f6f3ec",
-                    color: item.role === "user" ? "#f7f5ef" : "inherit",
-                    border: item.role === "user" ? "none" : "1px solid #e6e0d2",
-                  }}>
+                <div key={item.id} className={`${styles.message} ${item.role === "user" ? styles.user : ""}`}>
+                  <div className={styles.bubble}>
                     {item.role === "user"
                       ? <Typography.Text style={{ color: "inherit", whiteSpace: "pre-wrap" }}>{item.content}</Typography.Text>
                       : <Md>{item.content}</Md>}
@@ -300,7 +297,7 @@ export default function AgentChatPage() {
               ))
             )}
           {activeRun && ACTIVE_STATUSES.has(activeRun.status) && (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text className={styles.processing}>
               {activeRun.status === "waiting_approval" ? "等待你审批后继续…" : "正在处理…"}
             </Typography.Text>
           )}
@@ -311,26 +308,30 @@ export default function AgentChatPage() {
           <div ref={bottomRef} />
         </div>
 
-        <div style={{ borderTop: "1px solid #e2dcce", paddingTop: 12 }}>
-          <Space.Compact style={{ width: "100%" }}>
-            <Select value={mode} onChange={setMode} style={{ width: 116 }}
+        <div className={styles.composer}>
+          <div className={styles.composerToolbar}>
+            <Select value={mode} onChange={setMode} className={styles.modeSelect}
               options={Object.entries(MODE_LABELS).map(([value, label]) => ({ value, label }))} />
+            <span className={styles.composerHint}>Enter 发送 · Shift+Enter 换行</span>
+          </div>
+          <div className={styles.composerInput}>
             <Input.TextArea
               value={input}
+              className={styles.messageInput}
               onChange={(e) => setInput(e.target.value)}
               placeholder="输入消息，Enter 发送，Shift+Enter 换行"
-              autoSize={{ minRows: 1, maxRows: 5 }}
+              autoSize={{ minRows: 2, maxRows: 6 }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); }
               }}
             />
-            <Button type="primary" icon={<SendOutlined />} loading={sending}
+            <Button type="primary" icon={<SendOutlined />} loading={sending} className={styles.sendButton}
               disabled={!input.trim()} onClick={() => send(input)}>发送</Button>
-          </Space.Compact>
+          </div>
         </div>
       </div>
       <Drawer placement="left" open={drawerOpen} onClose={() => setDrawerOpen(false)} width={280}
-        styles={{ body: { background: "#f4f1ea" } }}>
+        className={styles.sessionDrawer}>
         {sessionList}
       </Drawer>
       <Modal title="重命名会话" open={renameTarget !== null} onOk={rename}

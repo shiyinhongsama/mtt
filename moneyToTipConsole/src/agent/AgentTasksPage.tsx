@@ -1,5 +1,5 @@
 import {
-  App as AntdApp, Button, Descriptions, Drawer, Empty, Popconfirm, Select, Space, Table, Tag, Timeline, Typography,
+  App as AntdApp, Button, Descriptions, Drawer, Empty, Popconfirm, Select, Table, Tag, Timeline, Typography,
 } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
 import { useCallback, useEffect, useState } from "react";
@@ -7,6 +7,7 @@ import { useSearchParams } from "react-router-dom";
 import { agentApi } from "../agent/api";
 import { MODE_LABELS, RUN_STATUS_COLORS, RUN_STATUS_LABELS, TOOL_LABELS } from "../agent/types";
 import type { AgentRun, RunStatus, RunTimeline } from "../agent/types";
+import styles from "./AgentTasksPage.module.css";
 
 const ACTIVE = new Set(["queued", "running", "waiting_approval"]);
 
@@ -69,16 +70,30 @@ export default function AgentTasksPage() {
     }
   };
 
+  const activeCount = runs.filter((run) => ["queued", "running"].includes(run.status)).length;
+  const waitingCount = runs.filter((run) => run.status === "waiting_approval").length;
+  const failedCount = runs.filter((run) => run.status === "failed").length;
+
   return (
-    <div>
-      <Space style={{ marginBottom: 16 }} wrap>
-        <Select value={status} style={{ width: 150 }}
+    <div className={styles.page}>
+      <section className={styles.intro}>
+        <div><h2>运行与审批</h2><p>跟踪每个步骤和真实副作用，不让长任务变成黑箱。</p></div>
+      </section>
+      <section className={styles.summary} aria-label="任务概览">
+        <div className={styles.summaryItem}><span>全部任务</span><strong>{runs.length}</strong></div>
+        <div className={`${styles.summaryItem} ${styles.active}`}><span>排队 / 运行中</span><strong>{activeCount}</strong></div>
+        <div className={`${styles.summaryItem} ${styles.waiting}`}><span>等待审批</span><strong>{waitingCount}</strong></div>
+        <div className={`${styles.summaryItem} ${styles.failed}`}><span>失败待处理</span><strong>{failedCount}</strong></div>
+      </section>
+      <div className={styles.toolbar}>
+        <Select value={status} className={styles.statusSelect}
           onChange={(value) => setParams(value ? { status: value } : {})}
           options={[{ value: "", label: "全部状态" },
             ...Object.entries(RUN_STATUS_LABELS).map(([value, label]) => ({ value, label }))]} />
         <Button icon={<ReloadOutlined />} onClick={load}>刷新</Button>
-      </Space>
+      </div>
       <Table<AgentRun>
+        className={styles.table}
         rowKey="id"
         size="small"
         loading={loading}
@@ -88,6 +103,7 @@ export default function AgentTasksPage() {
         </Empty> }}
         onRow={(run) => ({ onClick: () => setParams({ ...(status ? { status } : {}), task: String(run.id) }),
           style: { cursor: "pointer" } })}
+        scroll={{ x: 900 }}
         pagination={{ pageSize: 20, showSizeChanger: false }}
         columns={[
           { title: "任务", dataIndex: "id", width: 80, render: (id: number) => `#${id}` },
@@ -104,7 +120,7 @@ export default function AgentTasksPage() {
         ]}
       />
 
-      <Drawer width={560} open={taskId != null} onClose={() => setParams(status ? { status } : {})}
+      <Drawer className={styles.detail} width={560} open={taskId != null} onClose={() => setParams(status ? { status } : {})}
         title={timeline ? `任务 #${timeline.run.id}` : "任务详情"} loading={detailLoading}>
         {timeline && (
           <div>
@@ -172,9 +188,10 @@ export default function AgentTasksPage() {
                     <Typography.Text type="secondary" style={{ marginLeft: 8, fontSize: 12 }}>
                       {new Date(event.created_at).toLocaleTimeString()}
                     </Typography.Text>
-                    <pre style={{ fontSize: 11, margin: "4px 0 0", whiteSpace: "pre-wrap", color: "#6b6558" }}>
-                      {JSON.stringify(event.data, null, 1).slice(0, 300)}
-                    </pre>
+                    <details className={styles.debug}>
+                      <summary>查看事件数据</summary>
+                      <pre>{JSON.stringify(event.data, null, 1).slice(0, 300)}</pre>
+                    </details>
                   </div>
                 ),
               }))} />

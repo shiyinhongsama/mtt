@@ -1,0 +1,12 @@
+.page { max-width: 920px; }
+.header { margin-bottom: 20px; padding: 2px; }
+.header h2 { margin: 0 0 7px; font-size: 24px; letter-spacing: -.03em; }
+.header p { max-width: 760px; margin: 0; color: var(--console-muted); font-size: 13px; line-height: 1.8; }
+.alert { margin-bottom: 16px; border-radius: 14px; }
+.configCard { margin-bottom: 16px; border: 1px solid var(--console-line); border-radius: 18px; }
+.testBar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 14px; border: 1px solid var(--console-line); border-radius: 15px; background: var(--console-surface); }
+.testBar button { min-height: 42px; }
+.capabilities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.capabilities > div { height: 100%; }
+.capabilities :global(.ant-card) { height: 100%; }
+@media (max-width: 767px) { .capabilities { grid-template-columns: 1fr; } .testBar { align-items: flex-start; flex-direction: column; } }

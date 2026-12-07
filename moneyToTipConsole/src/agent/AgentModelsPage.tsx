@@ -3,6 +3,7 @@ import { ExperimentOutlined } from "@ant-design/icons";
 import { useCallback, useEffect, useState } from "react";
 import { agentApi } from "../agent/api";
 import type { ModelStatus, ModelTestReport } from "../agent/types";
+import styles from "./AgentModelsPage.module.css";
 
 function Capability({ title, result, detail }: {
   title: string;
@@ -52,15 +53,19 @@ export default function AgentModelsPage() {
   };
 
   return (
-    <div style={{ maxWidth: 760 }}>
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <h2>模型与服务</h2>
+        <p>查看当前服务配置，并通过真实请求验证模型是否具备 Agent 所需能力。</p>
+      </header>
       <Typography.Paragraph type="secondary">
         模型通过服务端环境变量配置（MTT_MODEL_API_KEY / MTT_MODEL_BASE_URL / MTT_MODEL_NAME），
         密钥只保存在服务器，不进入浏览器、数据库或日志。这里只读展示配置并做真实连接测试。
       </Typography.Paragraph>
-      {error && <Alert type="error" message={error} action={<Button size="small" onClick={load}>重试</Button>}
+      {error && <Alert className={styles.alert} type="error" message={error} action={<Button size="small" onClick={load}>重试</Button>}
         style={{ marginBottom: 16 }} />}
       {status && !status.configured && (
-        <Alert type="warning" showIcon style={{ marginBottom: 16 }}
+        <Alert className={styles.alert} type="warning" showIcon style={{ marginBottom: 16 }}
           message="未检测到 MTT_MODEL_API_KEY"
           description={
             <div style={{ fontSize: 13, lineHeight: 1.8 }}>
@@ -72,7 +77,7 @@ export default function AgentModelsPage() {
             </div>
           } />
       )}
-      <Card title="当前配置" style={{ marginBottom: 16 }}>
+      <Card className={styles.configCard} title="当前配置" style={{ marginBottom: 16 }}>
         <Descriptions column={1} size="small">
           <Descriptions.Item label="状态">
             {status?.configured ? <Tag color="success">已配置</Tag> : <Tag color="warning">未配置 Key</Tag>}
@@ -82,19 +87,19 @@ export default function AgentModelsPage() {
           <Descriptions.Item label="结构化输出模式">{status?.structured_mode ?? "—"}</Descriptions.Item>
         </Descriptions>
       </Card>
-      <Space style={{ marginBottom: 16 }}>
+      <div className={styles.testBar}>
         <Button type="primary" icon={<ExperimentOutlined />} loading={testing}
           disabled={status?.configured === false} onClick={test}>运行连接测试</Button>
         {status?.configured === false && <Typography.Text type="secondary">请先在服务端配置 MTT_MODEL_API_KEY</Typography.Text>}
-      </Space>
-      <Space direction="vertical" style={{ width: "100%" }} size={12}>
+      </div>
+      <div className={styles.capabilities}>
         <Capability title="基础连通" result={report?.ping}
           detail={report?.ping ? `模型 ${report.ping.model} · ${report.ping.latency_ms}ms` : undefined} />
         <Capability title="结构化输出（意图路由）" result={report?.structured}
           detail={report?.structured ? `意图 ${report.structured.intent} · 置信度 ${report.structured.confidence}` : undefined} />
         <Capability title="工具调用" result={report?.tools}
           detail={report?.tools ? `成功发起 ${report.tools.tool} 调用` : undefined} />
-      </Space>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import {
-  App as AntdApp, Button, Card, Input, Popconfirm, Select, Space, Table, Tag, Typography, Popover,
+  App as AntdApp, Alert, Button, Card, Input, Popconfirm, Select, Space, Table, Tag, Typography, Popover,
 } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
@@ -7,6 +7,7 @@ import type { Question, QuestionStatus } from "../types";
 import { QTYPE_LABELS, STATUS_LABELS } from "../types";
 import QuestionModal, { useBankOptions, useCategoryOptions } from "../components/QuestionModal";
 import Md from "../components/Md";
+import styles from "./QuestionsPage.module.css";
 
 /** 行内摘要：去掉 Markdown 语法，代码块用 [代码] 占位 */
 function plain(md: string): string {
@@ -43,6 +44,14 @@ interface ListResponse {
   items: Question[];
 }
 
+interface BulkFailure { id: number; stem: string; reason: string }
+interface BulkResult {
+  changed_ids: number[];
+  unchanged_ids: number[];
+  failures: BulkFailure[];
+}
+interface BulkReport extends BulkResult { target_status: string }
+
 /** 题目管理：多条件组合查询 + 服务端分页 */
 export default function QuestionsPage(
   { initialStatus = "active", initialBank = null }: { initialStatus?: string; initialBank?: number | null },
@@ -57,6 +66,11 @@ export default function QuestionsPage(
   const [modal, setModal] = useState<{ open: boolean; question: Question | null }>({
     open: false, question: null,
   });
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [allFiltered, setAllFiltered] = useState(false);
+  const [excluded, setExcluded] = useState<Set<number>>(new Set());
+  const [bulkTarget, setBulkTarget] = useState<string | null>(null);
+  const [bulkReport, setBulkReport] = useState<BulkReport | null>(null);
   const categoryOptions = useCategoryOptions();
   const catName = useMemo(
     () => new Map(categoryOptions.map((o) => [o.value, o.label.trim()])),
@@ -67,6 +81,16 @@ export default function QuestionsPage(
     () => new Map(bankOptions.map((o) => [o.value, o.label.replace("（默认）", "")])),
     [bankOptions],
   );
+  const selectedCount = allFiltered
+    ? Math.max(0, data.total - excluded.size)
+    : selected.size;
+  const isSelected = (id: number) => allFiltered ? !excluded.has(id) : selected.has(id);
+
+  function clearSelection() {
+    setSelected(new Set());
+    setAllFiltered(false);
+    setExcluded(new Set());
+  }
 
   const load = useCallback(async (q: Query) => {
     setLoading(true);
@@ -92,17 +116,57 @@ export default function QuestionsPage(
     load(query).catch(() => undefined);
   }, [query, load]);
 
-  const patch = (p: Partial<Query>) => setQuery((prev) => ({ ...prev, ...p, page: 1 }));
-  const reset = () => setQuery({
+  const patch = (p: Partial<Query>) => {
+    clearSelection();
+    setQuery((prev) => ({ ...prev, ...p, page: 1 }));
+  };
+  const reset = () => {
+    clearSelection();
+    setQuery({
     status: "", bank_id: undefined, qtype: undefined, category_id: undefined,
     difficulty: undefined, q: "", page: 1, pageSize: query.pageSize,
   });
+  };
+
+  const bulk = async (target: string) => {
+    if (selectedCount < 1) return;
+    setBulkTarget(target);
+    setBulkReport(null);
+    try {
+      const result = await api<BulkResult>("/questions/bulk-status", {
+        method: "POST",
+        body: {
+          ids: allFiltered ? [] : [...selected],
+          all_filtered: allFiltered,
+          excluded_ids: allFiltered ? [...excluded] : [],
+          source_status: query.status,
+          q: query.q ?? "",
+          bank_id: query.bank_id ?? null,
+          category_id: query.category_id ?? null,
+          qtype: query.qtype ?? null,
+          difficulty: query.difficulty ?? null,
+          target_status: target,
+        },
+      });
+      setBulkReport({ ...result, target_status: target });
+      if (result.failures.length) message.warning(`${result.changed_ids.length} 道已处理，${result.failures.length} 道未处理`);
+      else message.success(`已处理 ${result.changed_ids.length} 道题`);
+      clearSelection();
+      await load(query);
+    } catch (e) {
+      // 请求失败保留选择，用户可以直接重试。
+      message.error(e instanceof Error ? e.message : "批量操作失败");
+    } finally {
+      setBulkTarget(null);
+    }
+  };
 
   const act = async (q: Question, action: "confirm" | "flag" | "suspend" | "reactivate" | "delete") => {
     try {
       if (action === "delete") await api(`/questions/${q.id}`, { method: "DELETE" });
       else await api(`/questions/${q.id}/${action}`, { method: "POST" });
       message.success("已操作");
+      clearSelection();
       await load(query);
     } catch (e) {
       message.error(e instanceof Error ? e.message : "操作失败");
@@ -138,8 +202,9 @@ export default function QuestionsPage(
   };
 
   return (
+    <div className={styles.page}>
     <Card>
-      <Space style={{ marginBottom: 16 }} wrap>
+      <Space className={styles.filters} wrap>
         <Select
           value={query.status}
           onChange={(v) => patch({ status: v })}
@@ -198,8 +263,59 @@ export default function QuestionsPage(
         </Button>
       </Space>
 
+      <div className={`${styles.batchBar} ${selectedCount > 0 ? styles.active : ""}`}>
+        <span className={styles.selectionSummary} data-testid="selection-count" aria-live="polite">
+          {selectedCount > 0 ? <>已选 <strong>{selectedCount}</strong> 项</> : "勾选题目后可批量维护"}
+        </span>
+        <Button disabled={data.total === 0} onClick={() => { setAllFiltered(true); setSelected(new Set()); setExcluded(new Set()); }}>
+          选择全部筛选结果（{data.total} 道）
+        </Button>
+        <Button disabled={selectedCount === 0} onClick={clearSelection}>清空</Button>
+        <div className={styles.batchActions}>
+          <Button type="primary" disabled={selectedCount === 0} loading={bulkTarget === "active"} onClick={() => bulk("active")}>确认 / 恢复入队</Button>
+          <Button disabled={selectedCount === 0} loading={bulkTarget === "suspended"} onClick={() => bulk("suspended")}>批量暂停</Button>
+          <Button disabled={selectedCount === 0} loading={bulkTarget === "flagged"} onClick={() => bulk("flagged")}>标记问题</Button>
+          <Button disabled={selectedCount === 0} loading={bulkTarget === "pending"} onClick={() => bulk("pending")}>移到预览区</Button>
+        </div>
+      </div>
+      {bulkReport && (
+        <Alert className={styles.report} showIcon type={bulkReport.failures.length ? "warning" : "success"}
+          message={`${bulkReport.changed_ids.length} 道已处理${bulkReport.failures.length ? `，${bulkReport.failures.length} 道未处理` : ""}`}
+          description={bulkReport.failures.length > 0 && <ul>{bulkReport.failures.map((failure) => <li key={failure.id}>{failure.stem || `题目 #${failure.id}`}：{failure.reason}</li>)}</ul>} />
+      )}
+
       <Table<Question>
+        className={styles.table}
         rowKey="id"
+        rowSelection={{
+          selectedRowKeys: data.items.filter((question) => isSelected(question.id)).map((question) => question.id),
+          columnWidth: 48,
+          fixed: true,
+          getCheckboxProps: (question) => Object.assign(
+            { id: `question-select-${question.id}` },
+            { "aria-label": `选择${question.stem}` },
+          ),
+          onChange: (keys) => {
+            const visible = new Set(keys.map(Number));
+            if (allFiltered) {
+              setExcluded((current) => {
+                const next = new Set(current);
+                for (const question of data.items) {
+                  if (visible.has(question.id)) next.delete(question.id); else next.add(question.id);
+                }
+                return next;
+              });
+            } else {
+              setSelected((current) => {
+                const next = new Set(current);
+                for (const question of data.items) {
+                  if (visible.has(question.id)) next.add(question.id); else next.delete(question.id);
+                }
+                return next;
+              });
+            }
+          },
+        }}
         size="middle"
         scroll={{ x: true }}
         loading={loading}
@@ -254,5 +370,6 @@ export default function QuestionsPage(
         onSaved={() => { setModal({ open: false, question: null }); load(query).catch(() => undefined); }}
       />
     </Card>
+    </div>
   );
 }
