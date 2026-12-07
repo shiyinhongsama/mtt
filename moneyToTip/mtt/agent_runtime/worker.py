@@ -284,7 +284,12 @@ class AgentWorker:
                                        result=self._result(outcome, None))
             if stop in STOP_REASONS:
                 error = {"code": stop, "message": {
-                    "step_budget_exceeded": f"超过单次运行最多 {max_steps} 个模型/工具步骤",
+                    "step_budget_exceeded": (
+                        f"超过单次运行最多 {max_steps} 个模型/工具步骤；已完成的操作不会回滚。"
+                        "可以把大任务拆成几轮对话，或调大 MTT_AGENT_MAX_STEPS。"),
+                    "repeated_tool_loop": (
+                        "模型连续用相同参数重复调用同一工具，已中止；"
+                        "请换个说法重试，或把任务拆小。"),
                     "deadline_exceeded": "超过单次运行总时限",
                 }.get(stop, stop)}
                 events.record_event(session, run_id, "error", error)
@@ -316,7 +321,8 @@ class AgentWorker:
                 "carry": carry, "side_effects": side_effects, "intent": intent,
                 # 每次执行都重置逐轮字段：否则 checkpointer 里的旧 stop_reason/approval/pending_calls
                 # 会在恢复时合并进来，让已经批准的 run 又倒回 waiting_approval
-                "stop_reason": "", "approval": None, "pending_calls": [], "reply": ""}
+                "stop_reason": "", "approval": None, "pending_calls": [], "reply": "",
+                "last_tool_signature": "", "repeat_count": 0}
 
     @staticmethod
     def _result(outcome: dict, message_id: int | None) -> dict:

@@ -95,6 +95,7 @@ def post_message(session: Session, owner_id: int, session_id: int, *, client_mes
         raise AgentRuntimeError("session_archived", "会话已归档，不能继续发送消息")
 
     run = AgentRun(owner_id=owner_id, session_id=session_id, mode=mode or agent_session.mode,
+                   max_steps=settings.agent_max_steps,
                    deadline_at=utcnow() + timedelta(seconds=settings.agent_run_timeout_seconds))
     session.add(run)
     session.flush()

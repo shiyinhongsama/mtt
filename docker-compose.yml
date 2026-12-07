@@ -58,6 +58,8 @@ services:
       MTT_MODEL_NAME: ${MTT_MODEL_NAME:-MiniMax-M3.1-Flash}
       MTT_MODEL_STRUCTURED_MODE: ${MTT_MODEL_STRUCTURED_MODE:-json_object}
       MTT_AGENT_RUN_TIMEOUT_SECONDS: ${MTT_AGENT_RUN_TIMEOUT_SECONDS:-600}
+      # 单次运行的模型/工具步数上限（默认 24 ≈ 8 个模型/工具循环）
+      MTT_AGENT_MAX_STEPS: ${MTT_AGENT_MAX_STEPS:-24}
       # 首次启动幂等创建管理员；密码留空则随机生成并打印到本容器日志（仅此一次）
       MTT_ADMIN_USERNAME: ${MTT_ADMIN_USERNAME:-admin}
       MTT_ADMIN_PASSWORD: ${MTT_ADMIN_PASSWORD:-}

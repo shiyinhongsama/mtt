@@ -211,8 +211,14 @@ def test_stale_approval_expires_on_apply_and_nothing_is_written(db):
 
 def test_step_budget_stops_run_with_visible_error(db):
     engine, alice = db
-    gateway = ScriptedGateway(*[[call("banks_list")] for _ in range(20)])
+    # 不同参数避免触发重复检测；小预算让测试快速到位
+    gateway = ScriptedGateway(*[[call("questions_search", q=f"q{i}")] for i in range(20)])
     _, run_id = enqueue(engine, alice)
+    with Session(engine) as session:
+        run = session.get(AgentRun, run_id)
+        run.max_steps = 8
+        session.add(run)
+        session.commit()
     make_worker(engine, gateway).run_once()
 
     run = load(engine, AgentRun, run_id)

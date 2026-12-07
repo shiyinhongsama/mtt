@@ -46,7 +46,7 @@ class AgentRun(SQLModel, table=True):
     mode: str = "auto"
     model: str = ""                                           # 实际使用的模型 profile
 
-    max_steps: int = 8
+    max_steps: int = 24
     step_count: int = 0
     deadline_at: datetime | None = None                       # 总运行时限
     usage: str = "{}"                                         # JSON：input/output tokens 等

@@ -45,7 +45,7 @@ Docker 中将命令前缀替换为 `docker compose exec -T moneytotip uv run --n
 - 幂等：`POST /sessions/{id}/messages` 以 `(session_id, client_message_id)` 去重，首次 201、重放 200 并返回原消息与 Run。
 - 队列：`agentrun` 表即队列；Postgres 用 `FOR UPDATE SKIP LOCKED` 领取，worker 每 `lease/3` 续租，租约过期的 Run 由任意 worker 接管重跑；回复与终态同一事务，接管不会写出第二条回复。
 - SSE：`GET /runs/{id}/events` 从 `agentevent` 表轮询推送，支持 `Last-Event-ID` 头与 `?after=` 续传，Run 终态后发 `event: close`。
-- 配置：`MTT_AGENT_RUN_TIMEOUT_SECONDS`（排队超时直接失败，默认 600）、`MTT_MODEL_STRUCTURED_MODE`（意图路由的结构化输出方式）；worker 的租约/轮询参数是 `mtt agent-worker` 命令行选项，见 `--help`。
+- 配置：`MTT_AGENT_RUN_TIMEOUT_SECONDS`（排队超时直接失败，默认 600）、`MTT_MODEL_STRUCTURED_MODE`（意图路由的结构化输出方式）；`MTT_AGENT_MAX_STEPS`（单次运行模型/工具步数上限，默认 24；连续重复调用同一工具会提前以 repeated_tool_loop 中止）；worker 的租约/轮询参数是 `mtt agent-worker` 命令行选项，见 `--help`。
 - 运维：`mtt agent-worker --check` 输出 checkpointer/模型连通性/心跳可写的 JSON 报告；`--healthcheck` 读 `/app/data/agent-worker.heartbeat`，超过 90 秒无心跳退出码 1（Compose 健康检查即用它）。
 - Checkpoint 边界（A3）：`thread_id = agentrun:<run_id>` 只由服务端派生；Postgres 用 strict msgpack（禁 pickle、不允许自定义模块），checkpoint 里只有图状态纯数据，不含模型 Key；SQLite 本地开发不持久化 checkpoint。
 

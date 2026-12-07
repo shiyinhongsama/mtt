@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     model_structured_mode: str = "json_object"
     # 单次 Agent Run 从入队到结束的总时限；超过且未开始的排队 run 会被直接失败
     agent_run_timeout_seconds: int = Field(default=600, ge=10)
+    # 单次运行的模型/工具步数上限：默认 24 ≈ 设计文档的 8 个模型/工具循环（plan + 平均 2 个工具）
+    agent_max_steps: int = Field(default=24, ge=2)
     # R2 审批卡片有效期；过期后批准会被判为 expired，run 回队让模型重新出预览
     agent_approval_ttl_hours: int = Field(default=72, ge=1)
 
