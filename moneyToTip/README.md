@@ -20,7 +20,7 @@ uv run pytest                # 跑测试
 
 Agent A2 的 `mtt.db.build_engine()` 同时支持 SQLite 与 `postgresql+psycopg` URL；Postgres 可配置 `MTT_DB_POOL_SIZE`、`MTT_DB_MAX_OVERFLOW`、`MTT_DB_POOL_TIMEOUT_SECONDS`、`MTT_DB_STATEMENT_TIMEOUT_MS` 和 `MTT_DB_POOL_PRE_PING`，并强制会话 UTC。Docker Compose 已切换至全新 `0004_postgres_baseline`，未迁移 SQLite 测试数据；本地非 Docker 默认仍使用 SQLite。Agent B1 的 `0005_agent_runtime` 在此之上增加会话、运行、步骤、审批与产物六张表。
 
-模型调用统一经 `mtt.llm.gateway`（OpenAI 兼容 chat completions）：`MTT_MODEL_API_KEY` / `MTT_MODEL_BASE_URL` / `MTT_MODEL_NAME` 仍为 BYOK 配置，`MTT_MODEL_STRUCTURED_MODE` 控制结构化输出下发方式（`json_object` 默认、`json_schema` 严格模式、`prompt` 仅提示词）。Key 只存在于服务端环境变量，不进入错误信息、日志或数据库。
+模型调用统一经 `mtt.llm.gateway`（OpenAI 兼容 chat completions）：`MTT_MODEL_API_KEY` / `MTT_MODEL_BASE_URL` / `MTT_MODEL_NAME` 仍为 BYOK 配置，`MTT_MODEL_STRUCTURED_MODE` 控制结构化输出下发方式（`json_object` 默认、`json_schema` 严格模式、`prompt` 仅提示词）。Key 只存在于服务端环境变量，不进入错误信息、日志或数据库。Docker 下排查“页面显示未配置”：确认 `.env` 在项目根且键名为 `MTT_MODEL_API_KEY`，改后必须 `docker compose up -d` 重建容器（restart 不重读 .env）；shell 里 export 的同名变量优先级高于 `.env`；用 `docker compose exec moneytotip printenv MTT_MODEL_API_KEY` 确认容器内实际值。
 
 开发初始化统一使用 `uv run mtt seed-dev admin`：命令会自行建表/迁移，幂等创建管理员和 3 道示例题。重复执行不重置密码、不重复建题；省略密码时仅在终端输出新账号的初始密码。
 

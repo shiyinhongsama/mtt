@@ -59,6 +59,19 @@ export default function AgentModelsPage() {
       </Typography.Paragraph>
       {error && <Alert type="error" message={error} action={<Button size="small" onClick={load}>重试</Button>}
         style={{ marginBottom: 16 }} />}
+      {status && !status.configured && (
+        <Alert type="warning" showIcon style={{ marginBottom: 16 }}
+          message="未检测到 MTT_MODEL_API_KEY"
+          description={
+            <div style={{ fontSize: 13, lineHeight: 1.8 }}>
+              在项目根目录（与 docker-compose.yml 同级）的 <code>.env</code> 里配置后，执行
+              <code> docker compose up -d </code> 重建容器——<b>restart 不会重读 .env</b>。
+              另外 shell 里 <code>export</code> 的同名变量优先级高于 .env，可用
+              <code> docker compose exec moneytotip printenv MTT_MODEL_API_KEY </code>
+              确认容器内是否真的拿到了值（有值则本页刷新后应显示已配置）。
+            </div>
+          } />
+      )}
       <Card title="当前配置" style={{ marginBottom: 16 }}>
         <Descriptions column={1} size="small">
           <Descriptions.Item label="状态">
