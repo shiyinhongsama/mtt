@@ -48,7 +48,7 @@ services:
     image: moneytotip:latest
     container_name: moneytotip
     ports:
-      - "8001:8000"
+      - "8000:8000"
     environment:
       TZ: Asia/Shanghai
       MTT_DATABASE_URL: postgresql+psycopg://${MTT_POSTGRES_USER}:${MTT_POSTGRES_PASSWORD}@db:5432/${MTT_POSTGRES_DB}
