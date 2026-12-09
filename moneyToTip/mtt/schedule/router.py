@@ -15,6 +15,12 @@ from mtt.deps import get_current_user
 from mtt.identity.models import User
 from mtt.schedule.memory import MemoryDecision, MemorySnapshot, Rating, decide, preview
 from mtt.schedule.models import Plan, QuestionState, ReviewLog
+from mtt.schedule.scope import (
+    descendant_category_ids,
+    normalize_scope,
+    question_matches_scope,
+    scope_criteria,
+)
 from mtt.timeutil import utcnow
 
 router = APIRouter(prefix="/reviews", tags=["schedule"])
@@ -28,22 +34,6 @@ STATUS_LABELS = {
 }
 
 
-def _descendant_category_ids(session: Session, user: User, root_id: int) -> set[int]:
-    """root_id 及其全部后代分类 id：选「面试」即包含「面试::Java::并发」的题。"""
-    cats = session.exec(select(Category).where(Category.owner_id == user.id)).all()
-    children: dict[int | None, list[int]] = {}
-    for c in cats:
-        children.setdefault(c.parent_id, []).append(c.id)
-    ids = {root_id}
-    stack = [root_id]
-    while stack:
-        for cid in children.get(stack.pop(), []):
-            if cid not in ids:
-                ids.add(cid)
-                stack.append(cid)
-    return ids
-
-
 class ReviewSubmit(BaseModel):
     question_id: int
     client_id: str  # 幂等键：重发同一结果两次，日志仍只有一条（R-api-10）
@@ -53,21 +43,27 @@ class ReviewSubmit(BaseModel):
     plan_id: int | None = None
 
 
+def _csv_ints(value: str | None) -> list[int]:
+    if not value:
+        return []
+    try:
+        return [int(part.strip()) for part in value.split(",") if part.strip()]
+    except ValueError as exc:
+        raise HTTPException(422, "ids 必须是逗号分隔的整数") from exc
+
+
 @router.get("/due")
 def due_questions(limit: int = Query(default=20, ge=1, le=100),
                   category_id: int | None = None,
                   bank_id: int | None = None,
+                  scope_type: str | None = None,
+                  bank_ids: str | None = None,
+                  category_ids: str | None = None,
+                  tags: list[str] = Query(default=[]),
                   user: User = Depends(get_current_user),
                   session: Session = Depends(get_session)) -> list[dict]:
     """按分钟返回到期题，新题在已到期题之后补足队列容量。"""
     now = utcnow()
-    category_filter = None
-    if category_id is not None:
-        root = session.get(Category, category_id)
-        if root is None or root.owner_id != user.id:
-            raise HTTPException(404, "category not found")
-        category_filter = _descendant_category_ids(session, user, category_id)
-
     stmt = (
         select(Question, QuestionState)
         .outerjoin(QuestionState, and_(
@@ -80,10 +76,26 @@ def due_questions(limit: int = Query(default=20, ge=1, le=100),
             or_(QuestionState.due_at <= now, QuestionState.id.is_(None)),
         )
     )
-    if category_filter is not None:
-        stmt = stmt.where(Question.category_id.in_(category_filter))
-    if bank_id is not None:
-        stmt = stmt.where(Question.bank_id == bank_id)
+    if scope_type is not None:
+        try:
+            scope = normalize_scope(
+                session, user, scope_type, _csv_ints(bank_ids), _csv_ints(category_ids), tags,
+            )
+            criteria = scope_criteria(session, user, scope)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        if criteria is not None:
+            stmt = stmt.where(criteria)
+    else:
+        if category_id is not None:
+            root = session.get(Category, category_id)
+            if root is None or root.owner_id != user.id:
+                raise HTTPException(404, "category not found")
+            stmt = stmt.where(Question.category_id.in_(descendant_category_ids(session, user, category_id)))
+        if bank_id is not None:
+            stmt = stmt.where(Question.bank_id == bank_id)
     results = session.exec(
         stmt.order_by(QuestionState.id.is_(None), QuestionState.due_at.asc(), Question.id.asc())
         .limit(limit)
@@ -118,8 +130,8 @@ def _validate_plan(session: Session, user: User, question: Question,
     plan = session.get(Plan, plan_id)
     if plan is None or plan.owner_id != user.id:
         raise HTTPException(404, "plan not found")
-    if plan.bank_id is not None and question.bank_id != plan.bank_id:
-        raise HTTPException(409, "question is outside the plan bank")
+    if not question_matches_scope(session, user, plan, question):
+        raise HTTPException(409, "question is outside the plan scope")
 
 
 def _as_utc(value: datetime | None) -> datetime | None:

@@ -1,0 +1,8 @@
+.fieldset { margin: 0; padding: 0; border: 0; }
+.fieldset legend { margin-bottom: 7px; color: var(--color-muted); font-size: 13px; font-weight: 550; }
+.options { display: grid; gap: 2px; max-height: 190px; padding: 5px; overflow-y: auto; border: 1px solid var(--color-line); border-radius: var(--radius-control); background: var(--color-surface); }
+.option { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 5px 8px; border-radius: 9px; color: var(--color-ink); font-size: 13px; cursor: pointer; }
+.option:hover { background: var(--color-accent-soft); }
+.option input { width: 19px; height: 19px; flex: 0 0 auto; accent-color: var(--color-accent); }
+.option input:checked + span { color: var(--color-accent); font-weight: 600; }
+.empty { display: block; padding: 12px; color: var(--color-muted); font-size: 12px; }

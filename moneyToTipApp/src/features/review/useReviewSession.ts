@@ -41,6 +41,10 @@ export default function useReviewSession(categoryId: number | null, bankId: numb
     ? Math.min(MAX_DUE_LIMIT, Math.max(1, requestedPlan.daily_goal - requestedPlan.today_done))
     : FREE_SESSION_SIZE;
   const effectiveBankId = requestedPlan?.bank_id ?? bankId;
+  const scopeType = requestedPlan?.scope_type ?? (requestedPlan?.bank_id !== null && requestedPlan?.bank_id !== undefined ? "bank" : "all");
+  const scopeBankIds = requestedPlan?.bank_ids ?? (requestedPlan?.bank_id != null ? [requestedPlan.bank_id] : []);
+  const scopeCategoryIds = requestedPlan?.category_ids ?? [];
+  const scopeTags = requestedPlan?.tags ?? [];
 
   useEffect(() => {
     if (userId === undefined) return;
@@ -60,11 +64,26 @@ export default function useReviewSession(categoryId: number | null, bankId: numb
   }, [userId, planId]);
 
   const due = useQuery({
-    queryKey: ["reviews", "due", categoryId, effectiveBankId, requestedPlan?.id ?? null, limit],
+    queryKey: ["reviews", "due", categoryId, effectiveBankId, requestedPlan?.id ?? null, limit, scopeType, scopeBankIds, scopeCategoryIds, scopeTags],
     queryFn: () => {
       const params = new URLSearchParams({ limit: String(limit) });
-      if (categoryId) params.set("category_id", String(categoryId));
-      if (effectiveBankId) params.set("bank_id", String(effectiveBankId));
+      if (requestedPlan) {
+        if (scopeType === "bank" && scopeBankIds.length === 1) {
+          params.set("bank_id", String(scopeBankIds[0]));
+        } else if (scopeType === "bank") {
+          params.set("scope_type", "bank");
+          params.set("bank_ids", scopeBankIds.join(","));
+        } else if (scopeType === "category") {
+          params.set("scope_type", "category");
+          params.set("category_ids", scopeCategoryIds.join(","));
+        } else if (scopeType === "tag") {
+          params.set("scope_type", "tag");
+          for (const tag of scopeTags) params.append("tags", tag);
+        }
+      } else {
+        if (categoryId) params.set("category_id", String(categoryId));
+        if (effectiveBankId) params.set("bank_id", String(effectiveBankId));
+      }
       return api<DueQuestion[]>(`/reviews/due?${params}`);
     },
     enabled: userId !== undefined && restoredUser === userId && !restoredSnapshot.current && plans.isSuccess && active.isSuccess,

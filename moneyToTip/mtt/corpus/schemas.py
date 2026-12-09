@@ -52,4 +52,5 @@ class BulkStatusUpdate(BaseModel):
     category_id: int | None = None
     qtype: str | None = None
     difficulty: int | None = Field(default=None, ge=1, le=5)
+    tags: list[str] = Field(default_factory=list)
     target_status: str

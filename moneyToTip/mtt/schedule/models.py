@@ -63,6 +63,10 @@ class Plan(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     owner_id: int = Field(foreign_key="user.id", index=True)
     name: str
+    scope_type: str = Field(default="all", index=True)
     bank_id: int | None = Field(default=None, foreign_key="questionbank.id")
+    bank_ids: str = "[]"          # JSON list[int]，旧 bank_id 仅作兼容
+    category_ids: str = "[]"      # JSON list[int]
+    tags: str = "[]"              # JSON list[str]
     daily_goal: int = 10
     created_at: datetime = Field(default_factory=utcnow)

@@ -40,7 +40,8 @@ APK 首次使用 `.env.capacitor` 中的默认服务器地址。安装后可在�
 ## 结构
 
 - `src/api/` — API 客户端 + 契约类型（与 moneyToTip 服务端对齐）
-- `src/features/` — 复习会话状态机与快照、今日计划、未来负荷、题库批量确认、记忆洞察组件
+- `src/features/` — 复习会话状态机与快照、多范围学习计划、未来负荷、题库批量确认、记忆洞察组件
+- 题库与计划均支持多标签过滤；计划可按多个题库、分类（含后代）或标签（OR）创建
 - `src/pages/` — 今日 / 专注复习 / 学习计划 / 题库 / 导入 / 记忆洞察 / 我的 / 登录 / 首次引导
 - `src/components/` — QuestionCard / AnswerArea / FeedbackPanel / CategorySelect 等
 

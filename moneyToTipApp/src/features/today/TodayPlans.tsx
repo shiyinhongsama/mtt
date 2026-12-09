@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Bank, Plan } from "../../api/types";
 import Button from "../../components/ui/Button";
+import { planScopeText } from "../plans/scope";
 import styles from "./TodayPlans.module.css";
 
 interface Props {
@@ -12,6 +13,11 @@ interface Props {
 export default function TodayPlans({ plans, banks }: Props) {
   const bankName = (id: number | null) =>
     id === null ? "全部题库" : banks.find((bank) => bank.id === id)?.name ?? `题库 #${id}`;
+  const scopeLabel = (plan: Plan) => {
+    const type = plan.scope_type ?? (plan.bank_id !== null ? "bank" : "all");
+    if (type === "bank" && (plan.bank_ids?.length ?? (plan.bank_id !== null ? 1 : 0)) === 1) return bankName(plan.bank_ids?.[0] ?? plan.bank_id);
+    return planScopeText(plan);
+  };
 
   return (
     <section className={styles.section} aria-labelledby="today-plans-title">
@@ -26,7 +32,7 @@ export default function TodayPlans({ plans, banks }: Props) {
           return (
             <li className={styles.card} key={plan.id}>
               <h3 className={styles.name}>{plan.name}</h3>
-              <p className={styles.scope}>{bankName(plan.bank_id)} · 每天 {plan.daily_goal} 题</p>
+              <p className={styles.scope}>{scopeLabel(plan)} · 每天 {plan.daily_goal} 题</p>
               <div
                 className={styles.track}
                 role="progressbar"

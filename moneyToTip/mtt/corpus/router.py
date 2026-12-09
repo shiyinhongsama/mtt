@@ -165,6 +165,7 @@ def import_bank(bank_id: int, file: UploadFile = File(...),
 def list_questions(status: str | None = "active", bank_id: int | None = None,
                    qtype: str | None = None, category_id: int | None = None,
                    difficulty: int | None = None, q: str | None = None,
+                   tags: list[str] = Query(default=[]),
                    page: int = 1, page_size: int = 15,
                    user: User = Depends(get_current_user),
                    session: Session = Depends(get_session)) -> dict:
@@ -176,7 +177,7 @@ def list_questions(status: str | None = "active", bank_id: int | None = None,
     try:
         stmt = filtered_questions(
             session, user.id, status=status, bank_id=bank_id, qtype=qtype,
-            category_id=category_id, difficulty=difficulty, q=q,
+            category_id=category_id, difficulty=difficulty, q=q, tags=tags,
         )
     except MaintenanceError as exc:
         status_code = 404 if exc.code.endswith("_not_found") else 422
@@ -201,6 +202,20 @@ def add_question(payload: QuestionCreate, user: User = Depends(get_current_user)
         category_id=payload.category_id, status=payload.status, bank_id=payload.bank_id,
     )
     return to_dict(q)
+
+
+@router.get("/tags")
+def list_question_tags(user: User = Depends(get_current_user),
+                       session: Session = Depends(get_session)) -> list[str]:
+    """当前用户题目中的去重标签，供筛选和计划范围选择。"""
+    values = session.exec(select(Question.tags).where(Question.owner_id == user.id)).all()
+    result: set[str] = set()
+    for raw in values:
+        try:
+            result.update(tag for tag in json.loads(raw or "[]") if isinstance(tag, str) and tag.strip())
+        except (TypeError, json.JSONDecodeError):
+            continue
+    return sorted(result)
 
 
 @router.post("/bulk-confirm")

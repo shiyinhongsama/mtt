@@ -374,6 +374,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/bulk-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Status
+         * @description 批量状态维护；all_filtered 时由服务端按列表同条件重新取数。
+         */
+        post: operations["bulk_status_api_v1_questions_bulk_status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/questions/{question_id}": {
         parameters: {
             query?: never;
@@ -1178,6 +1198,35 @@ export interface components {
         Body_upload_artifact_api_v1_agent_artifacts_post: {
             /** File */
             file: string;
+        };
+        /** BulkStatusUpdate */
+        BulkStatusUpdate: {
+            /** Ids */
+            ids?: number[];
+            /**
+             * All Filtered
+             * @default false
+             */
+            all_filtered: boolean;
+            /** Excluded Ids */
+            excluded_ids?: number[];
+            /** Source Status */
+            source_status?: string | null;
+            /**
+             * Q
+             * @default
+             */
+            q: string;
+            /** Bank Id */
+            bank_id?: number | null;
+            /** Category Id */
+            category_id?: number | null;
+            /** Qtype */
+            qtype?: string | null;
+            /** Difficulty */
+            difficulty?: number | null;
+            /** Target Status */
+            target_status: string;
         };
         /** CategoryCreate */
         CategoryCreate: {
@@ -2224,6 +2273,43 @@ export interface operations {
                 "application/json": {
                     [key: string]: number[];
                 };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_status_api_v1_questions_bulk_status_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkStatusUpdate"];
             };
         };
         responses: {

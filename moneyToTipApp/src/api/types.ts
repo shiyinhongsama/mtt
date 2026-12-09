@@ -91,10 +91,16 @@ export interface Bank {
   is_default: boolean;
 }
 
+export type PlanScopeType = "all" | "bank" | "category" | "tag";
+
 export interface Plan {
   id: number;
   name: string;
   bank_id: number | null;
+  scope_type: PlanScopeType;
+  bank_ids: number[];
+  category_ids: number[];
+  tags: string[];
   daily_goal: number;
   today_done: number;
   goal_met: boolean;

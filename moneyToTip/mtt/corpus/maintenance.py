@@ -270,7 +270,7 @@ def descendant_category_ids(session: Session, owner_id: int, root_id: int) -> se
 def filtered_questions(session: Session, owner_id: int, *, status: str | None = None,
                        bank_id: int | None = None, qtype: str | None = None,
                        category_id: int | None = None, difficulty: int | None = None,
-                       q: str | None = None):
+                       q: str | None = None, tags: list[str] | None = None):
     """列表与批量状态操作共用的 owner 筛选；空 status 表示全部状态。"""
     if status is not None and status and status not in STATUSES:
         raise MaintenanceError("invalid_status", f"未知状态：{status}")
@@ -291,6 +291,9 @@ def filtered_questions(session: Session, owner_id: int, *, status: str | None = 
         keyword = q.strip()
         stmt = stmt.where(or_(Question.stem.contains(keyword),
                               Question.answer.contains(keyword), Question.tags.contains(keyword)))
+    if tags:
+        stmt = stmt.where(or_(*[Question.tags.contains(json.dumps(tag, ensure_ascii=False))
+                                for tag in tags]))
     return stmt
 
 
@@ -303,7 +306,7 @@ def bulk_set_question_status(session: Session, owner_id: int, payload: BulkStatu
         stmt = filtered_questions(
             session, owner_id, status=payload.source_status, bank_id=payload.bank_id,
             qtype=payload.qtype, category_id=payload.category_id,
-            difficulty=payload.difficulty, q=payload.q,
+            difficulty=payload.difficulty, q=payload.q, tags=payload.tags,
         )
         rows = [row for row in session.exec(stmt).all() if row.id not in excluded]
         failures = []

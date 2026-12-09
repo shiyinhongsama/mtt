@@ -88,6 +88,26 @@ def test_legacy_indexes_on_dropped_columns_do_not_block_upgrade(tmp_path: Path):
     assert "ix_questionstate_interval_days" not in {index[0] for index in indexes}
 
 
+def test_plan_scope_migration_backfills_legacy_bank(tmp_path: Path):
+    db = tmp_path / "plan-scope.db"
+    with sqlite3.connect(db) as conn:
+        conn.execute("""CREATE TABLE plan (
+            id INTEGER PRIMARY KEY, owner_id INTEGER NOT NULL, name TEXT NOT NULL,
+            bank_id INTEGER, daily_goal INTEGER NOT NULL, created_at DATETIME NOT NULL
+        )""")
+        conn.execute("INSERT INTO plan VALUES (1, 1, '旧题库计划', 3, 10, '2026-12-08')")
+    cfg = _config(db)
+    command.stamp(cfg, "0006_agent_events")
+
+    command.upgrade(cfg, "head")
+
+    with sqlite3.connect(db) as conn:
+        row = conn.execute(
+            "SELECT scope_type, bank_ids, category_ids, tags FROM plan WHERE id = 1"
+        ).fetchone()
+    assert row == ("bank", "[3]", "[]", "[]")
+
+
 def test_fresh_install_uses_current_schema(tmp_path: Path, monkeypatch):
     db = tmp_path / "fresh.db"
     monkeypatch.setattr(mtt.db, "engine", create_engine(f"sqlite:///{db}"))

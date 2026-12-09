@@ -27,6 +27,7 @@ it("searches, selects, and reports partial bulk confirmation failures", async ()
   const user = userEvent.setup();
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url === "/api/v1/questions/tags") return Response.json(["Java", "多线程"]);
     if (url.startsWith("/api/v1/questions?")) {
       return Response.json({ total: 2, items: [question(1, "事务与隔离"), question(2, "缺失答案的题")] });
     }
@@ -51,6 +52,7 @@ it("selects all filtered results, excludes one item, and suspends the remainder"
   const user = userEvent.setup();
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url === "/api/v1/questions/tags") return Response.json(["Java", "多线程"]);
     if (url.startsWith("/api/v1/questions?")) {
       return Response.json({ total: 30, items: [question(1, "事务与隔离"), question(2, "锁与可见性")] });
     }
@@ -72,11 +74,34 @@ it("selects all filtered results, excludes one item, and suspends the remainder"
   expect(await screen.findByText("29 道已暂停")).toBeVisible();
 });
 
+it("filters questions and bulk operations by selected tags", async () => {
+  setToken("valid");
+  const user = userEvent.setup();
+  const urls: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    urls.push(url);
+    if (url === "/api/v1/questions/tags") return Response.json(["Java", "多线程"]);
+    if (url.startsWith("/api/v1/questions?")) return Response.json({ total: 1, items: [question(1, "Java 线程")] });
+    throw new Error(`Unexpected request: ${url}`);
+  }));
+  renderPage();
+
+  await user.click(await screen.findByText("标签（0）"));
+  await user.click(screen.getByRole("checkbox", { name: "Java" }));
+  expect(await screen.findByText("标签（1）")).toBeVisible();
+  expect(urls.some((url) => url.includes("tags=Java"))).toBe(true);
+});
+
 it("asks before closing a dirty editor without using native confirmation", async () => {
   setToken("valid");
   const user = userEvent.setup();
   const confirm = vi.spyOn(window, "confirm");
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ total: 1, items: [question(1, "事务与隔离")] })));
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url === "/api/v1/questions/tags") return Response.json(["Java", "多线程"]);
+    return Response.json({ total: 1, items: [question(1, "事务与隔离")] });
+  }));
   renderPage();
 
   await user.click(await screen.findByRole("button", { name: "编辑事务与隔离" }));

@@ -8,6 +8,7 @@ import BulkActionBar, { type BulkTarget } from "../features/library/BulkActionBa
 import QuestionEditorSheet from "../features/library/QuestionEditorSheet";
 import QuestionList from "../features/library/QuestionList";
 import Button from "../components/ui/Button";
+import Checklist from "../components/ui/Checklist";
 import styles from "./LibraryPage.module.css";
 
 interface BulkFailure { id: number; stem: string; reason: string }
@@ -31,6 +32,7 @@ export default function LibraryPage({ initialStatus = "" }: { initialStatus?: st
   const categoryId = searchParams.get("category_id") ?? "";
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState(initialStatus);
+  const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [allFiltered, setAllFiltered] = useState(false);
@@ -38,9 +40,15 @@ export default function LibraryPage({ initialStatus = "" }: { initialStatus?: st
   const [editing, setEditing] = useState<Question | null>(null);
   const [notice, setNotice] = useState("");
   const [failures, setFailures] = useState<BulkFailure[]>([]);
+  const tagKey = [...selectedTags].sort();
+  const tagOptions = useQuery({ queryKey: ["questions", "tags"], queryFn: () => api<string[]>("/questions/tags"), retry: false });
   const questions = useQuery({
-    queryKey: ["questions", "library", search, status, page, categoryId],
-    queryFn: () => api<{ total: number; items: Question[] }>(`/questions?${new URLSearchParams({ status, q: search, page: String(page), page_size: String(PAGE_SIZE), ...(categoryId ? { category_id: categoryId } : {}) })}`),
+    queryKey: ["questions", "library", search, status, page, categoryId, tagKey],
+    queryFn: () => {
+      const params = new URLSearchParams({ status, q: search, page: String(page), page_size: String(PAGE_SIZE), ...(categoryId ? { category_id: categoryId } : {}) });
+      for (const tag of tagKey) params.append("tags", tag);
+      return api<{ total: number; items: Question[] }>(`/questions?${params}`);
+    },
     retry: false,
   });
   const bulk = useMutation({
@@ -57,6 +65,7 @@ export default function LibraryPage({ initialStatus = "" }: { initialStatus?: st
         qtype: null,
         difficulty: null,
         target_status: target,
+        tags: tagKey,
       },
     }),
     onSuccess: (result, target) => {
@@ -132,6 +141,24 @@ export default function LibraryPage({ initialStatus = "" }: { initialStatus?: st
         <label className={styles.search}><span className="sr-only">搜索题目</span><input type="search" aria-label="搜索题目" placeholder="搜索题面、答案或标签" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); clearSelection(); }} /></label>
         <label><span className="sr-only">状态</span><select aria-label="状态" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); clearSelection(); }}><option value="">全部状态</option><option value="pending">待确认</option><option value="active">复习中</option><option value="flagged">需修正</option><option value="suspended">已暂停</option></select></label>
       </div>
+      <details className={styles.tagFilter}>
+        <summary>标签（{selectedTags.size}）</summary>
+        <div className={styles.tagOptions}>
+          {tagOptions.isError ? (
+            <div role="alert">标签加载失败 <Button variant="ghost" onClick={() => tagOptions.refetch()}>重试</Button></div>
+          ) : (
+            <Checklist legend="按标签筛选（任一命中）" options={(tagOptions.data ?? []).map((tag) => ({ value: tag, label: tag }))} selected={selectedTags} onToggle={(tag) => {
+              setSelectedTags((current) => {
+                const next = new Set(current);
+                if (next.has(tag)) next.delete(tag); else next.add(tag);
+                return next;
+              });
+              setPage(1);
+              clearSelection();
+            }} emptyText={tagOptions.isLoading ? "加载标签中…" : "题目还没有标签"} />
+          )}
+        </div>
+      </details>
       <p className={styles.hint}>可跨页选择，或一次选择全部筛选结果；暂停题目不会删除学习历史。</p>
       {notice && <div className={styles.notice} role="status"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="关闭提示">×</button>{failures.length > 0 && <details className={styles.failures}><summary>查看未处理原因</summary><ul>{failures.map((failure) => <li key={failure.id}>{failure.stem || `题目 #${failure.id}`}：{failure.reason}</li>)}</ul></details>}</div>}
       {questions.isError ? <ErrorState message={questions.error.message} onRetry={() => questions.refetch()} /> : questions.isLoading || !questions.data ? <Skeleton lines={5} /> : questions.data.items.length === 0 ? <EmptyState title="没有匹配的题目" description="调整搜索或状态筛选，也可以先导入新题。" /> : <>

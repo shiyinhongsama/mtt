@@ -363,6 +363,8 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 
 **2026-12-08 Console 体验重设计**：统一 Ant Design 主题与 CSS 令牌，重做应用壳、登录、仪表盘、Agent 对话、任务中心和模型服务页面；补齐仪表盘失败重试、任务真实摘要与折叠调试信息。Console **18 项**测试与生产构建通过，真实 Chromium 截图覆盖登录/仪表盘/对话/任务中心，360px 无横向溢出，Compose 三服务 healthy。浏览器截图使用固定模拟数据，用户真实业务点击仍单独验收。
 
+**2026-12-08 标签筛选与多范围学习计划**：App 题库支持多标签精确过滤；学习计划可按多个题库、多个分类（含后代）或多个标签（OR）创建，今日进度、到期队列、提交校验和旧 `bank_id` 请求统一兼容。新增 `0007_plan_scopes` 幂等迁移与 `/questions/tags`。真实 PostgreSQL **200 项**、SQLite **198 项**、App **80 项**、核心+范围 E2E **5 项**、视觉 **3 项**通过，Compose 三服务 healthy。
+
 ## 🗺️ 路线图
 
 - [x] 题库、训练计划、AI 讲题、统计、管理后台骨架
@@ -399,6 +401,7 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 - [现代学习端与 Capacitor 实施计划](docs/superpowers/plans/2026-12-01-modern-app-shell.md)
 - [题库批量选择与状态维护](docs/superpowers/plans/2026-12-08-library-bulk-actions.md)
 - [Console 管理端体验重设计](docs/superpowers/plans/2026-12-08-console-experience-redesign.md)
+- [标签筛选与多范围学习计划](docs/superpowers/plans/2026-12-08-tag-filters-and-plan-scopes.md)
 - [Agent 题库 CLI 与 Skill 设计](docs/superpowers/specs/2026-12-01-agent-cli-skill-design.md)
 - [Agent 题库 CLI 与 Skill 实施计划](docs/superpowers/plans/2026-12-01-agent-cli-skill.md)
 - [管理端智能体设计](docs/superpowers/specs/2026-12-01-console-agent-design.md)

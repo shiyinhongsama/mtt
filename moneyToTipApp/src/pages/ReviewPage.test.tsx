@@ -206,6 +206,20 @@ it("reviews beyond the goal inside the plan bank when the plan is already met", 
   expect(calls.dueUrls).toEqual(["/api/v1/reviews/due?limit=20&bank_id=3"]);
 });
 
+it("uses a tag-scoped plan when building the due queue", async () => {
+  setToken("valid");
+  const tagPlan = [{
+    id: 7, name: "Java 标签计划", bank_id: null, scope_type: "tag", bank_ids: [],
+    category_ids: [], tags: ["Java"], daily_goal: 5, today_done: 1,
+    goal_met: false, created_at: "2026-11-25",
+  }];
+  const calls = stubReviewApi({ plans: tagPlan, active: [7] });
+  renderPage("/review?plan=7");
+
+  expect(await screen.findByText("测试题目 3")).toBeVisible();
+  expect(calls.dueUrls).toEqual(["/api/v1/reviews/due?limit=4&scope_type=tag&tags=Java"]);
+});
+
 it("starts a free session when the URL names no plan", async () => {
   setToken("valid");
   const calls = stubReviewApi();

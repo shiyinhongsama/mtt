@@ -1,0 +1,10 @@
+.createCard { margin-top: 24px; padding: 20px; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-sm); }
+.createTitle { margin: 0 0 18px; font-family: var(--font-display); font-size: 19px; letter-spacing: -.02em; }
+.scopeTypes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0 0 18px; padding: 0; border: 0; }
+.scopeTypes legend { grid-column: 1 / -1; margin-bottom: 2px; color: var(--color-muted); font-size: 13px; }
+.scopeTypes label { display: flex; align-items: flex-start; gap: 8px; min-height: 62px; padding: 11px 12px; border: 1px solid var(--color-line); border-radius: 13px; background: var(--color-surface); cursor: pointer; }
+.scopeTypes label.selectedScope { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.scopeTypes input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--color-accent); }
+.scopeTypes strong { display: block; font-size: 13px; }
+.scopeTypes small { display: block; margin-top: 4px; color: var(--color-muted); font-size: 10px; line-height: 1.45; }
+@media (max-width: 430px) { .scopeTypes { grid-template-columns: 1fr; } .createCard { padding: 16px; } }
