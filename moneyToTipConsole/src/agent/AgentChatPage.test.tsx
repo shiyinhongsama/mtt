@@ -20,6 +20,7 @@ vi.mock("./api", async (importOriginal) => {
       getRun: vi.fn(),
       cancelRun: vi.fn(),
       listApprovals: vi.fn(),
+      modelStatus: vi.fn().mockResolvedValue({ configured: false, base_url: "", model: "fake", structured_mode: "json_object" }),
     },
     streamRunEvents: vi.fn(),
   };
@@ -54,6 +55,7 @@ function renderPage() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  api.modelStatus.mockResolvedValue({ configured: false, base_url: "", model: "fake", structured_mode: "json_object" });
   api.listSessions.mockResolvedValue([session]);
   api.listMessages.mockResolvedValue([]);
   api.listApprovals.mockResolvedValue([]);

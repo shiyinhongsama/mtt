@@ -105,6 +105,26 @@ def test_pdf_without_text_requires_ocr_and_docx_blocks(client, auth):
     assert any(block["kind"] == "table" for block in blocks)
 
 
+def test_upload_and_generation_limits_are_configurable(client, auth, monkeypatch):
+    from mtt.config import settings
+
+    uploaded = upload(client, auth, "java.md", b"# Java\n\nstart() creates a thread.", "text/markdown")
+    assert uploaded.status_code == 201
+    monkeypatch.setattr(settings, "agent_document_max_upload_bytes", 8)
+    rejected = upload(client, auth, "large.md", b"0123456789", "text/markdown")
+    assert rejected.status_code == 413
+    assert "8" in rejected.text
+
+    monkeypatch.setattr(settings, "agent_generation_max_count", 1)
+    response = client.post(f"/api/v1/agent/documents/{uploaded.json()['id']}/generate",
+                           headers=auth, json={"count": 2})
+    assert response.status_code == 422
+    assert "1" in response.text
+    status = client.get("/api/v1/agent/model/status", headers=auth).json()
+    assert status["generation_max_count"] == 1
+    assert status["document_max_upload_bytes"] == 8
+
+
 def test_generation_run_can_execute_in_worker(client, auth):
     uploaded = upload(client, auth, "java.md", b"start() creates a thread.", "text/markdown")
     generated = client.post(f"/api/v1/agent/documents/{uploaded.json()['id']}/generate",

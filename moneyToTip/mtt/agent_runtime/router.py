@@ -15,7 +15,7 @@ from sqlmodel import Session, select
 
 from mtt.agent_runtime import approvals, artifacts, documents, events, generation, runs, service
 from mtt.agent_runtime.approvals import ApprovalError
-from mtt.agent_runtime.artifacts import ArtifactError, MAX_UPLOAD_BYTES
+from mtt.agent_runtime.artifacts import ArtifactError, max_upload_bytes
 from mtt.agent_runtime.graph import Intent
 from mtt.agent_runtime.models import RUN_STATUSES, AgentApproval, AgentArtifact, AgentMessage, AgentRun, AgentSession, AgentStep
 from mtt.config import settings
@@ -226,7 +226,10 @@ def model_status(user: User = Depends(get_current_user)) -> dict:
     return {"configured": bool(settings.model_api_key),
             "base_url": settings.model_base_url or "https://api.openai.com/v1",
             "model": settings.model_name or "gpt-4o-mini",
-            "structured_mode": settings.model_structured_mode}
+            "structured_mode": settings.model_structured_mode,
+            "generation_max_count": settings.agent_generation_max_count,
+            "document_max_upload_bytes": settings.agent_document_max_upload_bytes,
+            }
 
 
 @router.post("/model/test")
@@ -261,11 +264,11 @@ async def upload_document(file: UploadFile = File(...), title: str = Form(""),
                           session: Session = Depends(get_session)) -> dict:
     """上传并解析 Markdown/TXT/PDF/DOCX，返回可出题的文档版本与质量报告。"""
     filename = file.filename or "document"
-    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    content = await file.read(max_upload_bytes() + 1)
     if not content:
         raise HTTPException(422, "文件不能为空")
-    if len(content) > MAX_UPLOAD_BYTES:
-        raise HTTPException(413, "文件不能超过 5MB")
+    if len(content) > max_upload_bytes():
+        raise HTTPException(413, f"文件不能超过 {max_upload_bytes()} 字节")
     artifact = artifacts.store(session, user.id, type="document_raw", filename=filename,
                                content=content, mime=file.content_type or "application/octet-stream")
     document, _version = documents.create_document(session, user.id, artifact,
@@ -295,7 +298,7 @@ def read_document_blocks(document_id: int, user: User = Depends(get_current_user
 
 
 class GenerateRequest(BaseModel):
-    count: int = Field(default=10, ge=1, le=20)
+    count: int = Field(default=10, ge=1)
     bank_id: int | None = None
 
 
@@ -305,6 +308,8 @@ def generate_document_questions(document_id: int, payload: GenerateRequest,
                                 session: Session = Depends(get_session)) -> dict:
     """创建文档出题 Run；由独立 worker 生成候选，不直接写 active 题。"""
     document = documents.owned_document(session, user.id, document_id)
+    if payload.count > settings.agent_generation_max_count:
+        raise HTTPException(422, f"单次最多生成 {settings.agent_generation_max_count} 道面试题")
     version = documents.owned_version(session, user.id, document.current_version_id)
     if version.status != "ready":
         raise HTTPException(422, "文档没有可提取文本，请先 OCR 或上传文本型文档")
@@ -405,16 +410,16 @@ def artifact_out(artifact: AgentArtifact) -> dict:
 @router.post("/artifacts", status_code=201)
 async def upload_artifact(file: UploadFile = File(...), user: User = Depends(get_current_user),
                           session: Session = Depends(get_session)) -> dict:
-    """上传题库导入文件（JSON/CSV/TSV/TXT，≤5MB）；只存文件，不导入。"""
+    """上传题库导入文件（JSON/CSV/TSV/TXT，大小不超过配置上限）；只存文件，不导入。"""
     filename = file.filename or ""
     suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if suffix not in UPLOAD_SUFFIXES:
         raise HTTPException(422, f"只支持：{', '.join(sorted(UPLOAD_SUFFIXES))}")
-    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    content = await file.read(max_upload_bytes() + 1)
     if not content:
         raise HTTPException(422, "文件不能为空")
-    if len(content) > MAX_UPLOAD_BYTES:
-        raise HTTPException(422, "文件不能超过 5MB")
+    if len(content) > max_upload_bytes():
+        raise HTTPException(422, f"文件不能超过 {max_upload_bytes()} 字节")
     artifact = artifacts.store(session, user.id, type="bank_import", filename=filename, content=content,
                                mime=file.content_type or "application/octet-stream")
     return artifact_out(artifact)

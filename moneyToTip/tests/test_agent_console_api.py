@@ -55,8 +55,12 @@ def test_model_status_never_exposes_key(client, auth, monkeypatch):
     monkeypatch.setattr(settings, "model_name", "mini-x")
     monkeypatch.setattr(settings, "model_structured_mode", "json_object")
     body = client.get(f"{BASE}/model/status", headers=auth).json()
-    assert body == {"configured": True, "base_url": "https://api.example.test/v1", "model": "mini-x",
-                    "structured_mode": "json_object"}
+    assert body["configured"] is True
+    assert body["base_url"] == "https://api.example.test/v1"
+    assert body["model"] == "mini-x"
+    assert body["structured_mode"] == "json_object"
+    assert body["generation_max_count"] == settings.agent_generation_max_count
+    assert body["document_max_upload_bytes"] == settings.agent_document_max_upload_bytes
     assert "sk-must-not-leak" not in json.dumps(body)
 
     monkeypatch.setattr(settings, "model_api_key", "")

@@ -167,6 +167,8 @@ export interface ModelStatus {
   base_url: string;
   model: string;
   structured_mode: string;
+  generation_max_count?: number;
+  document_max_upload_bytes?: number;
 }
 
 export interface ModelTestReport {

@@ -13,6 +13,7 @@ from mtt.corpus.maintenance import add_question
 from mtt.corpus.schemas import QuestionCreate
 from mtt.corpus.validation import validate_question
 from mtt.corpus.models import Question
+from mtt.config import settings
 from mtt.llm.gateway import ModelError, ModelGateway, Usage
 from mtt.timeutil import utcnow
 
@@ -81,7 +82,7 @@ def generate_candidates(session: Session, run, gateway: ModelGateway) -> dict:
     context = _context(blocks)
     if not context.strip():
         raise ModelError("文档没有可用于出题的正文内容")
-    count = max(1, min(20, int(params.get("count", 10))))
+    count = max(1, min(settings.agent_generation_max_count, int(params.get("count", 10))))
     prompt = [
         {"role": "system", "content": (
             "你是面试题出题助手。只根据给定文档块出题，每题只考一个清晰知识点，答案唯一且能被原文证据支持。"
@@ -101,7 +102,7 @@ def generate_candidates(session: Session, run, gateway: ModelGateway) -> dict:
     needs_fix = 0
     duplicates = 0
     seen: set[str] = set()
-    for item in result.questions:
+    for item in result.questions[:count]:
         block = by_id.get(item.block_id)
         reason = ""
         if block is None:

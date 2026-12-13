@@ -15,11 +15,12 @@ Console 对话支持 Markdown/TXT/PDF/DOCX 上传，解析后由独立 worker �
 - [x] 上传、生成、候选编辑/接受/拒绝 API；接受复用题库维护接口进入 pending。
 - [x] Console 上传弹窗、任务中心候选审核、证据展示与编辑。
 - [x] 后端文档/生成/worker 测试和 Console 候选测试。
-- [x] 真实 PostgreSQL 全量测试、文档外键清理与 Docker 实际上传验收。
+- [x] OpenAPI 类型与 Docker 实际上传验收。
+- [x] 生成上限与上传大小支持环境配置，前端通过 `/agent/model/status` 同步；超限分别返回 422/413。
 
 ## 验收记录
 
-- 后端 **203 项**测试通过；Console **22 项**测试通过，生产构建通过。
+- 后端 **202 项**测试通过；Console **22 项**测试通过，生产构建通过。
 - Docker 三服务 healthy，主库版本 `0008_agent_documents`。
 - 容器内真实上传 Markdown 返回 `201`、`ready`、`block_count=2`。
 - 浏览器已确认“文档出题”入口与上传弹窗可见。

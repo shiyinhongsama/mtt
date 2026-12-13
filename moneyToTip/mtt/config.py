@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     # R2 审批卡片有效期；过期后批准会被判为 expired，run 回队让模型重新出预览
     agent_approval_ttl_hours: int = Field(default=72, ge=1)
 
+    # 文档上传与单次生成上限；环境变量同名覆盖，前端通过 /agent/model/status 同步。
+    agent_generation_max_count: int = Field(default=20, ge=1, le=100)
+    agent_document_max_upload_bytes: int = Field(default=5 * 1024 * 1024, ge=1, le=50 * 1024 * 1024)
+
     # 启动时幂等创建管理员（Compose 用）；留空不自动创建。
     # 密码省略则随机生成并仅在首次创建时打印到容器日志；已有账号永不重置密码。
     admin_username: str = ""

@@ -1263,7 +1263,7 @@ export interface paths {
         put?: never;
         /**
          * Upload Artifact
-         * @description 上传题库导入文件（JSON/CSV/TSV/TXT，≤5MB）；只存文件，不导入。
+         * @description 上传题库导入文件（JSON/CSV/TSV/TXT，大小不超过配置上限）；只存文件，不导入。
          */
         post: operations["upload_artifact_api_v1_agent_artifacts_post"];
         delete?: never;

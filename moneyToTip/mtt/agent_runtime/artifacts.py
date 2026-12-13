@@ -14,7 +14,10 @@ from mtt.agent_runtime.models import AgentArtifact
 from mtt.config import settings
 
 _UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
-MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
+
+def max_upload_bytes() -> int:
+    return settings.agent_document_max_upload_bytes
 
 
 class ArtifactError(Exception):
