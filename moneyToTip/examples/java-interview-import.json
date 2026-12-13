@@ -1,0 +1,3030 @@
+[
+  {
+    "stem": "一个 Java 源文件对 public 类有什么要求？main 方法的签名为什么是这样？",
+    "answer": "一个 `.java` 文件至多一个 public 顶级类，且文件名必须与它同名；非 public 顶级类可以有多个但不推荐。main 的四个要素各有职责：`public` 让 JVM 从外部可访问；`static` 使方法属于类——入口时不存在任何对象，不能要求实例化；返回 `void` 表示不产出返回值；参数 `String[] args` 接收命令行参数。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "方法签名由什么构成？——名称 + 参数列表（个数、类型、顺序），不含返回值、不含 throws，所以 main 不可能靠改返回值被重载。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q1",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "Java 程序从源码到运行经历什么？哪些事发生在编译期，哪些在运行期？",
+    "answer": "`javac` 把源码编译为平台无关的字节码（`.class`），JVM 加载后解释执行并由 JIT 即时编译为本地机器码。编译期完成类型检查、重载解析、常量折叠与装箱改写；运行期完成动态分派（重写）、数组写入的类型检查、异常传播。分清一个行为属于哪一侧，很多语法题可以直接推导。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "「一次编写到处运行」说的是什么？——字节码与 JVM 规范，不是说任何实现细节都跨平台一致（如 boolean 的存储大小就由实现决定）。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q2",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "Java 的变量分几类？默认值规则是什么？",
+    "answer": "JLS §4.12 分四类——类变量（static 字段，全类一份）、实例变量（每个对象一份）、局部变量、参数。字段与数组元素创建时自动初始化为默认值（数值 0、char 为 `'\\u0000'`、boolean 为 false、引用为 null）；**局部变量没有默认值**，未赋值就使用直接编译失败。数组元素有默认值：`new int[3]` 里是三个 0。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "既然有默认值，为什么还建议显式初始化字段？——默认值是「合理但偶然」的值，显式初始化表达意图，也避免读者必须回忆规则。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q3",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "final 的语义是什么？什么是 constant variable？",
+    "answer": "`final` 变量只能赋值一次；对引用类型锁定的是引用本身，对象内容仍可改。若 `final` 变量是基本类型或 String 且由编译期常量表达式初始化，它就是 constant variable（JLS §4.12.4），编译器把值直接内联到所有使用处。两个直接后果：String 常量拼接可以在编译期折叠；修改一个 public static final 常量后，所有使用方都要重新编译，否则仍用旧值。\n\n## 3 基本数据类型",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q4",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "Java 有哪几种基本类型？boolean 占多少空间？",
+    "answer": "8 种——byte（8 位）、short（16）、int（32）、long（64）、float（32）、double（64）、char（16 位无符号）、boolean。boolean 的大小 **JLS 不作规定**：Oracle JVM 实现中 boolean 数组按 byte 数组编码（每元素 8 位），布尔表达式编译后用 JVM 的 int 运算。「boolean 占 1 位」是错误答案。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "char 的取值范围与符号性？——0~65535，无符号，表示一个 UTF-16 code unit，不等于一个字符（增补字符占两个 char）。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q5",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "0.1 + 0.2 的结果是什么？金额应该怎么算？",
+    "answer": "输出 `0.30000000000000004`。float / double 遵循 IEEE 754，十进制的 0.1 在二进制是无限循环小数，只能近似存储。官方教程明确浮点不得用于货币等精确值。金额用 `BigDecimal`：用**字符串构造**（`new BigDecimal(\"0.1\")`，double 构造会把误差原样带入）；比较用 `compareTo` 而非 `equals`，因为 equals 连标度一起比——`2.0` 与 `2.00` 在 equals 下不等、compareTo 下相等。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "浮点除以零会怎样？——不抛异常，得到 Infinity 或 NaN；整数除以零才抛 ArithmeticException。NaN 与任何值（含自身）比较都为 false，判断用 `Double.isNaN()`。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q6",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`byte b = 1; b = b + 1;` 和 `b += 1;` 哪个能编译？",
+    "answer": "`b = b + 1` 编译失败，`b += 1` 合法。二元数值提升规定：操作数里有 double 全转 double，否则 float，否则 long，**否则一律转 int**——所以 `b + 1` 是 int，不能隐式收窄回 byte。复合赋值 `+=` 隐含一次向目标类型的强转，但代价是可能静默溢出。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`byte a = 100;` 为什么合法，而 `int n = 100; byte c = n;` 不合法？——赋值上下文允许**编译期常量**在范围内直接收窄赋值；变量不享受这个规则，必须显式强转。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q7",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "整数溢出会发生什么？举出 Integer.MIN_VALUE 相关的两个经典例子。",
+    "answer": "整数按补码回绕，不抛异常。`Integer.MAX_VALUE + 1` 得 `Integer.MIN_VALUE`；`Math.abs(Integer.MIN_VALUE)` 仍为负数（它的绝对值超出了 int 范围）；`Integer.MIN_VALUE / -1` 仍为 `Integer.MIN_VALUE`（JLS 规定的回绕）。需要溢出保护时用 `Math.addExact` / `multiplyExact`，溢出即抛 ArithmeticException，把静默错误变成显式失败。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`int` 转 `float` 是拓宽，会丢东西吗？——会。拓宽不等于无损：float 只有约 7 位有效数字，大 int 转过去精度已损失；`long → double` 同理。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q8",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`1 << 32` 等于多少？`>>` 和 `>>>` 有什么区别？",
+    "answer": "`1 << 32 == 1`。JLS §15.19：移位距离被掩码——左操作数提升为 int 时只取右侧低 5 位（`& 0x1f`），long 时取低 6 位（`& 0x3f`），所以 `1 << 32` 等价 `1 << 0`。`>>` 是算术右移，高位补符号位；`>>>` 是逻辑右移，高位补 0：`-16 >> 2 == -4`，`-16 >>> 2` 变成很大的正数。另外 byte / short / char 移位前先提升为 int。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "左移与乘法的关系？——左移 n 位等价乘 2 的 n 次方，但同样溢出：`1 << 31 == Integer.MIN_VALUE`。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q9",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "Java 的整数除法和取模，符号规则是什么？",
+    "answer": "整数除法**向零取整**（`-5 / 2 == -2`，不是向下取整的 -3）；取模结果符号**跟随被除数**（`-5 % 3 == -2`，`5 % -3 == 2`）。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`i = i++;` 之后 i 变了吗？——不变。后置 `i++` 先取旧值再自增，赋回去的是旧值。一条语句里又自增又赋值应当避免。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q10",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`==` 和 `equals` 的区别？`&&` 和 `&` 呢？",
+    "answer": "`==` 对基本类型比值、对引用类型比是否同一对象；`equals` 比内容，把已知非 null 的放前面（`\"ok\".equals(s)`）或用 `Objects.equals(a, b)` 做空安全比较。`&&` / `||` 短路，左侧已决定结果则右侧不求值；`&` / `|` 对布尔操作数不短路。`s != null && s.length() > 0` 靠短路保护右侧，换成 `&` 就失去 NPE 保护。\n\n## 6 流程控制",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q11",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "switch 表达式相对传统语句改了什么？",
+    "answer": "Java 14 标准化（JEP 361，经 12 / 13 预览），三个改进：箭头标签 `case L ->` 不穿透；switch 可作为表达式产出值，块内用 `yield` 返回；表达式形式**必须穷尽**所有分支。穷尽性对枚举最有价值：覆盖全部枚举常量时可省 default，以后新增常量编译器会指出每个需要补分支的位置。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "传统语句的穿透一无是处吗？——不是，穿透可以被有意利用让多个 case 共享一段代码，只是要显式注释意图，防止被当成漏写 break。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q12",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "switch 支持字符串是什么版本开始的？原理是什么？",
+    "answer": "Java 7。原理是先对字符串 `hashCode()` 定位候选分支，再用 `equals()` 逐案确认——防止哈希碰撞把不同字符串误判为同一分支。case 标签因此必须是编译期可确定的常量。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q13",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "for-each 遍历集合时能直接 remove 吗？",
+    "answer": "不能，会抛 `ConcurrentModificationException`。for-each 底层对数组用索引、对集合用 `Iterable` 迭代器；删除必须走迭代器自己的 `remove()`。for-each 的其他边界：拿不到索引、不能反向、只能顺序访问当前元素；数组元素可以改（改的是数组本身），集合不行。\n\n## 7 方法",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q14",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "重载和重写的区别？",
+    "answer": "重载发生在同一类（含继承来的同名方法），参数列表必须不同，与返回值无关，**编译期**按实参声明类型静态分派；重写发生在父子类，签名必须相同，返回值可协变（相同或子类型），**运行期**按对象实际类型动态分派。方法签名 = 名称 + 参数列表，不含返回值与 throws，所以仅返回值不同不是重载，是编译错误。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q15",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "同时有 `go(long)`、`go(Integer)`、`go(int...)`，`go(5)` 调哪个？为什么？",
+    "answer": "调 `go(long)`。JLS §15.12.2 的重载解析分三个阶段，找到候选即停：① strict——精确匹配与拓宽，不允许装箱与可变参数展开；② loose——允许装箱 / 拆箱（装箱后可接引用拓宽，拆箱后可接基本拓宽）；③ variable arity——最后才打包可变参数。口诀：**拓宽 > 装箱 > 可变参数**。`go(5)` 在第一阶段 int → long 拓宽就命中，后两个阶段不参与。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么是这个顺序，而不是「最贴切者优先」？——源码兼容性：Java 5 引入装箱与可变参数时，必须保证此前的合法调用含义不变、不产生新歧义，所以新机制被追加为更晚的阶段（JLS 原文明确说明）。追问可变参数：`int... xs` 本质是 `int[]`，一个方法至多一个且必须在参数表末尾。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q16",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "Java 是值传递还是引用传递？",
+    "answer": "**只有值传递**。基本类型拷贝数值，方法内改参数与调用方无关；引用类型拷贝的是**引用的值**，两个引用指向同一堆对象——改对象内容调用方可见，把参数重新指向新对象调用方不可见。所以基本类型的 `swap(a, b)` 写不出来（交换的是副本）；`arr[0] = 99` 调用方可见，`arr = new int[]{1}` 不可见；String 参数「改不动」不是值传递的特例，而是不可变性使拼接必然产生新对象。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "递归深度失控会怎样？——每层调用压一个栈帧，深度超限抛 `StackOverflowError`，属于 Error，不是可常规恢复的业务异常。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q17",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "数组有哪些创建方式？数组、String、集合的「长度」分别怎么写？",
+    "answer": "三种——`new int[3]`（填默认值）、`new int[]{1,2,3}`（匿名数组）、`{1,2,3}`（仅声明语句中可用）。长度：数组是 `public final` 字段 `arr.length`，String 是方法 `s.length()`，集合是方法 `list.size()`。数组是对象：可赋给 Object、可 clone；多维数组是「数组的数组」，每行可不等长，clone 是浅拷贝（子数组仍共享）。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q18",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Object[] arr = new String[2]; arr[1] = 42;` 会发生什么？为什么不能 `new T[]`？",
+    "answer": "编译通过，运行抛 `ArrayStoreException`。数组**协变**（String[] 是 Object[] 子类型）且**具象化**（数组对象记得真实组件类型，JVM 对每次引用写入做检查）。泛型相反：**不变 + 擦除**——`List<Object> list = new ArrayList<String>()` 编译即拒绝。擦除后运行时拿不出组件类型，所以 `new T[]`、`new List<String>[10]` 被禁止：运行时检查无从做起。两套机制一个把错误拦在运行期、一个拦在编译期。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q19",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Arrays.asList` 返回的列表能增删吗？",
+    "answer": "不能。它返回原数组上的**定长视图**：`set` 合法且写回原数组，`add` / `remove` 抛 `UnsupportedOperationException`。要可增删就 `new ArrayList<>(Arrays.asList(...))`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "数组各操作的复杂度？——按索引读写 O(1)（连续内存、地址可算）；无序查找 O(n)；二分 O(log n) 但 `binarySearch` 要求先排序；中间增删 O(n)（整体搬移）；扩容 O(n)（新数组 + 拷贝）；越界抛 ArrayIndexOutOfBoundsException。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q20",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "String 为什么不可变？不可变带来什么好处？",
+    "answer": "实现上 String 是 final 类，内部为私有 final `byte[]`（JDK 9 起紧凑字符串，按内容选 Latin-1 或 UTF-16，coder 字段标记；JDK 8 及以前是 char[]），所有「修改」方法都返回新对象。收益四个：常量池可安全共享；天然线程安全；hashCode 只需算一次可缓存（HashMap 以 String 为 key 的基础）；作为安全参数传入后不会被调用方篡改。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q21",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "下面四组 == 的结果是什么？",
+    "answer": "`a == b` true（JLS §3.10.5：字面量 intern，同内容共享同一对象）；`a == c` false（显式 new 绕过池），`a == c.intern()` true（intern 返回池内对象）；`a == d` true（编译期常量折叠，等价字面量）；`a == e` false（运行期拼接产生新对象）。判断方法不是背结果，而是分清「编译期常量」与「运行期计算」。池的位置：JDK 7 起从永久代移入堆。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q22",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "循环里拼字符串应该怎么做？StringBuilder 和 StringBuffer 的区别？",
+    "answer": "循环里显式用 `StringBuilder`。非常量 `+` 虽被编译器优化（早期 StringBuilder，JDK 9+ 可用 StringConcatFactory 的 invokedynamic），但循环每轮仍产生新中间对象。StringBuilder 非线程安全、性能优先；StringBuffer 方法级同步，单线程一律 StringBuilder；已知大致长度时预设容量，减少内部数组扩容拷贝。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q23",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "String 常用 API 有哪些容易踩的边界？",
+    "answer": "`substring(begin, end)` 左闭右开；`split` / `replaceAll` / `matches` 的参数是**正则**（按点号拆要写 `split(\"\\\\.\")`），`replace` 是字面量替换；Java 11 新增 `isBlank`（区别于只查长度的 isEmpty）、`strip` 系列（Unicode 感知，trim 只处理 ≤ U+0020）、`lines`、`repeat`；Java 15 文本块 `\"\"\"` 保留换行并自动去附带缩进。编码边界：String 是 UTF-16 code unit 序列，增补字符（如大部分 emoji）占两个 char，`length()` 可能大于真实字符数，数字符用 `codePointCount()`。\n\n## 10 包装类与自动装箱",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q24",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Integer x = 127, y = 127; x == y` 和 `Integer m = 128, n = 128; m == n` 分别是什么结果？原理？",
+    "answer": "true 和 false。装箱是编译器改写为 `Integer.valueOf(...)`。缓存分两层：**JLS §5.1.7 强制**——true/false、0~127 的 char、-128~127 的整数常量表达式，两次装箱必须同一对象；**HotSpot 实现**——Byte / Short / Integer / Long 缓存 -128~127，Character 缓存 0~127，Boolean 只有 TRUE / FALSE 两个常量，**Float / Double 不缓存**。Integer 缓存上限可用 `-XX:AutoBoxCacheMax` 调大，下限固定 -128。包装类比较永远用 equals。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`Double d1 = 0.5, d2 = 0.5; d1 == d2`？——false，浮点包装不缓存。追问 `new Integer(...)`？——Java 9 起废弃且绕过缓存，只用 valueOf / 自动装箱。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q25",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "自动装箱拆箱有哪些必须避开的坑？",
+    "answer": "四个。① **null 拆箱直接 NPE**（`Integer i = null; int j = i;`），集合取包装值先判 null；② 热循环用基本类型，`Long sum` 每次 `+=` 都拆箱装箱，与 long 差数量级；③ `Long l = 5;` **不编译**——不允许先拓宽再装箱一步完成，要写 5L；④ `equals` 先查类型：`Integer.valueOf(1).equals(1L)` 为 false，1L 装成了 Long。另记 `parseInt` 返回基本类型、`valueOf` 返回包装对象（走缓存）的分工。\n\n## 11 异常",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q26",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "checked 和 unchecked 异常怎么划分？怎么选择？",
+    "answer": "沿类树划分——`Error` 与 `RuntimeException`（含子类）是 unchecked，编译器不强制处理；其余 `Exception` 子类是 checked，必须 **catch or specify**（捕获或 throws 声明），否则编译失败。Oracle 官方准则：**调用方能合理恢复的用 checked，无法恢复的用 unchecked**。参数非法、状态错误是编程错误，用 unchecked；文件缺失、网络失败是外部环境问题，是 checked 典型场景。Error 表示 JVM 层严重故障，不应常规捕获。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "throw 和 throws 的区别？——throw 是抛出实例的语句，throws 是方法签名上的声明；包装异常时用 cause 保留原始异常。",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q27",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "finally 里写 return 会怎样？",
+    "answer": "会**静默吞掉** try 中抛出的异常，调用方拿到一个看似正常的返回值，异常信息彻底丢失。finally 总会执行（JVM 退出等极端情形除外），职责是清理，不要在 finally 里 return / throw。另外 catch 块必须从窄到宽排列，宽类型在前会让窄类型不可达而编译失败；同类处理可用 multi-catch `catch (A | B e)`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q28",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "try-with-resources 相比手写 finally 关闭，优势是什么？",
+    "answer": "三点。① 实现 `AutoCloseable` 的资源自动按声明**逆序**关闭，catch / finally 在关闭**之后**才运行；② 代码无遗漏分支，正常与异常路径都关闭；③ 最核心的正确性收益：try 块与 close() 都抛异常时，抛出的是 **try 块的异常**，close() 的异常挂为 **suppressed**（`getSuppressed()` 可取）；手写 finally 时关闭异常会覆盖真正的业务异常，排障最关键的信息就丢了。\n\n## 实战复盘\n\n> 本段由本人在真实面试后补充：实际被问到什么、答得怎样、错在哪、哪些题需要回补学习笔记。\n\n（暂无。）",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "",
+    "source": "后端/Java/Java基础/Java 基本语法与基本数据结构（面试题）.md · Q29",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "基本语法与数据结构"
+    ],
+    "difficulty": 2,
+    "category": "后端::Java::Java基础::基本语法与数据结构",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Collection` 和 `Map` 为什么不放在同一棵接口树里？",
+    "answer": "因为两者的基本单位不同。`Collection` 表达「一组元素」，`Map` 表达「键到值的映射」，`Map` 的基本单位是键值对而不是单个元素。强行让 `Map` 继承 `Collection` 会迫使它回答「你的元素是什么」这类没有意义的问题。框架因此把 `Map` 作为独立的接口，配套的 `keySet()`、`values()`、`entrySet()` 三个视图才把它接回 `Collection` 世界。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "那 `Map` 的三种视图分别是什么语义？——`keySet()` 返回键的 `Set`、`values()` 返回值的 `Collection`（因为值可重复）、`entrySet()` 返回键值对的 `Set`，都是**视图**，对视图的修改会写回原映射（`entrySet()` 的迭代器支持 `setValue`）。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q1",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "为什么建议「声明类型用接口，构造时选实现」？",
+    "answer": "因为接口只规定契约，不规定代价。`List.get(int)` 在 `ArrayList` 上是常数时间，在 `LinkedList` 上与下标成正比。用接口声明，调用方只依赖契约，实现可以随数据特征替换而不必改所有调用点；如果方法签名直接写 `ArrayList<Order>`，就把实现细节泄漏给了每一个调用方。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "这样做的边界在哪？——不是「永远不能出现具体类型」。返回给调用方且需要依赖具体能力（如 `ListIterator`）时可以声明更具体的接口，但不要把 `ArrayList` 这种实现类放进公共签名。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q2",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "JDK 21 的 `SequencedCollection` 解决了什么问题？`reversed()` 返回的是副本吗？",
+    "answer": "它补上了「有顺序的集合却缺少统一的首尾操作与反向遍历」这个缺口，提供 `getFirst`/`getLast`/`addFirst`/`addLast`/`removeFirst`/`removeLast`/`reversed`。`reversed()` 返回的是**反向视图**，不是副本：文档写明如果实现允许修改该视图，修改会写回底层集合，反过来底层集合的修改也会反映到视图中。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "首尾操作对所有实现都可用吗？——不一定，它们是可选操作。`TreeMap` 的 `putFirst`/`putLast` 恒抛 `UnsupportedOperationException`，因为红黑树的顺序由键的比较关系决定，无法在任意位置插入。`LinkedHashSet` 的 `addFirst`/`addLast` 若元素已存在，会把它**重定位**到首部或尾部，而不是忽略。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q3",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Iterator.remove` 的约束是什么？连续调用两次会怎样？",
+    "answer": "`remove()` 移除的是上一次 `next()` 返回的元素，每次 `next()` 之后只能调用一次。没调 `next()` 就 `remove()`，或连续 `remove()` 两次，都抛 `IllegalStateException`。`Iterator` 的默认 `remove` 实现直接抛 `UnsupportedOperationException`，所以不可变集合的迭代器不提供删除能力。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么遍历删除要用迭代器而不是 `list.remove(x)`？——循环里直接 `list.remove` 会改变列表结构并使迭代器失效，抛 `ConcurrentModificationException`；用迭代器自己的 `remove` 则与迭代器状态同步，是被允许的修改。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q4",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "fail-fast 能当作并发安全的保证吗？",
+    "answer": "不能。官方文档明确说 fail-fast 迭代器是**尽力而为**抛 `ConcurrentModificationException`，并写明「依赖这个异常来保证正确性是错误的，fail-fast 行为只应用于检测 bug」。它依赖内部维护的修改计数，在没有同步的并发修改下无法给出硬保证。把 `catch (ConcurrentModificationException)` 写成正常控制流是误用。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "那并发场景该用什么？——换用弱一致或快照语义的迭代器，见下一题。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q5",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "fail-fast、弱一致、快照三种迭代语义分别对应哪些实现？",
+    "answer": "fail-fast 对应 `ArrayList`、`HashMap`、`HashSet`、`TreeMap` 等，迭代期间被结构性修改会尽力而为抛 CME。弱一致对应 `ConcurrentHashMap`、`ConcurrentLinkedQueue`、`EnumSet`，可以与其它操作并发执行、永不抛 CME、保证创建时已存在的元素恰好被遍历一次、可能但不保证反映之后的修改。快照对应 `CopyOnWriteArrayList`，迭代器持有创建那一刻的数组引用，不抛 CME，也不反映之后的增删改。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "弱一致的迭代器可以 `remove` 吗？——可以，弱一致只约束「并发修改时看到什么」，不禁止迭代器自身的操作；这一点与 `CopyOnWriteArrayList` 的快照迭代器不同，后者的 `remove`/`set`/`add` 一律抛 `UnsupportedOperationException`。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q6",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`new ArrayList<>()` 会立刻分配 10 个元素的数组吗？",
+    "answer": "不会。文档说无参构造器「构造一个初始容量为 10 的空列表」，但源码显示无参构造把内部数组指向一个共享的空数组常量，并注明「任何 `elementData == DEFAULTCAPACITY_EMPTY_ELEMENTDATA` 的空 `ArrayList`，在第一次添加元素时会被扩展到 `DEFAULT_CAPACITY`（10）」。所以存储是**延迟分配**的，这与文档描述并不矛盾：10 是首次扩容后的容量，不是构造时分配的容量。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "怎样避免多次扩容？——用 `ensureCapacity` 提前扩容，或用带初始容量的构造器；JDK 19 之后 `List` 侧有 `List.of` 系列不可变工厂，`ArrayList` 本身仍用 `ensureCapacity`/`trimToSize` 控制容量。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q7",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ArrayList` 的扩容是 1.5 倍吗？能依赖这个数字吗？",
+    "answer": "源码里 `grow()` 调用 `ArraysSupport.newLength(oldCapacity, minCapacity - oldCapacity, oldCapacity >> 1)`，即优先按「旧容量 + 旧容量右移一位」增长，也就是 1.5 倍。**但这不是官方承诺**：`ArrayList` 文档明确说，除「添加一个元素具有常数均摊时间代价」之外，增长策略的细节不作规定。依赖 1.5 倍推算内存占用的代码是脆弱的。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`add` 的复杂度是多少？——文档说 `add` 与 `addLast` 是均摊常数时间，即添加 n 个元素总共需要 O(n) 时间。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q8",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "「链表插入一定比数组快」对吗？中间插入谁更快？",
+    "answer": "不对。中间插入对两者都是 O(n)：`ArrayList` 需要搬移元素，`LinkedList` 需要先遍历定位再改指针。`LinkedList` 省下的只是搬移元素的常数，代价是多一次遍历。所以只有在**两端**插入删除、且不需要按下标访问时，`LinkedList` 才明显占优。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`LinkedList` 的节点开销有多大？——源码中每个节点含元素本身、`next` 与 `prev` 两个引用，也就是每个元素多两个引用加一个节点对象。官方文档没有给出具体的内存数字，只能定性说「开销更大」。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q9",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ArrayDeque` 为什么推荐用来替代 `Stack` 和 `LinkedList`？",
+    "answer": "`ArrayDeque` 是 `Deque` 的可伸缩数组实现，文档明确写明**禁止 null 元素**，并给出两条建议：用作栈时很可能比 `Stack` 快，用作队列时很可能比 `LinkedList` 快。原因是它内部用数组加循环移动的下标，两端操作不需要像链表那样分配节点，也不像 `Stack` 那样带同步开销。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "「环形数组」是官方说法吗？——不是，它来自源码注释：内部用 `head` 与 `tail` 两个下标在数组上循环移动。官方文档只说「可伸缩数组实现」。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q10",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`PriorityQueue` 保证遍历顺序有序吗？",
+    "answer": "不保证。它是基于优先堆的无界队列，只保证每次 `poll`/`peek` 取到的是当前最小（或比较器定义的最优先）的元素；遍历得到的是堆的内部顺序，不是排序结果。复杂度上 `offer`/`poll`/`remove()`/`add` 是 O(log n)，`peek`/`element`/`size` 是常数，`remove(Object)` 与 `contains(Object)` 是线性。默认初始容量 11，**不允许 null**，且**不是线程安全的**，文档建议改用 `PriorityBlockingQueue`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "需要线程安全的优先级队列怎么办？——用 `PriorityBlockingQueue`，它逻辑无界、不允许 null、迭代器不保证有序。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q11",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`HashSet` 的底层是什么？它的性能特征由谁决定？",
+    "answer": "底层就是一个 `HashMap`。源码里有一个 `static final Object PRESENT = new Object();`，`add(e)` 的实现是 `map.put(e, PRESENT) == null`。因此 `HashSet` 的全部性能特征、扩容行为、允许 `null` 元素这些性质都与 `HashMap` 完全一致。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`HashSet(int initialCapacity)` 的参数是期望元素个数吗？——不是，传的是**桶数**，与 `HashMap` 相同。JDK 19 起提供了 `HashSet.newHashSet(int numElements)`，才按期望元素个数建表。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q12",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`LinkedHashSet` 相比 `HashSet` 的真正优势是什么？",
+    "answer": "两点。一是**顺序可预期**：它在哈希表之上维护一条贯穿所有元素的双向链表，迭代顺序就是插入顺序；注意对已存在的元素再次 `add` **不会**改变它的位置。二是**迭代开销与元素个数成正比、与容量无关**；而 `HashSet` 的迭代开销与容量成正比。所以当容量可能远大于元素个数时，`LinkedHashSet` 对「初始容量设得过大」的惩罚更轻。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "文档给出的 `LinkedHashSet` 典型用法是什么？——把任意 `Set` 复制成 `LinkedHashSet`，得到一个顺序与原集合一致的副本，代价远低于 `TreeSet`。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q13",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`EnumSet` 为什么这么快？它有什么限制？",
+    "answer": "它要求所有元素来自**同一个枚举类型**，内部用**位向量**表示，文档称这种表示「极其紧凑且高效」，所有基本操作都是常数时间，集合运算（并集、交集、差集）在位向量上是逐位操作。限制是：元素必须同源、**不允许 null**、迭代器是弱一致的。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`EnumMap` 的限制一样吗？——键必须来自同一枚举类型，内部用**数组**表示，不允许 `null` 键但允许 `null` 值，基本操作同样是常数时间。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q14",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`HashMap` 的哈希值是怎么算的？为什么要扰动？",
+    "answer": "JDK 25 源码的 `hash` 方法是 `return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);`——把哈希值的高 16 位右移到低位再与原值异或，让高位也参与桶定位，减少因哈希值高位分布不均造成的碰撞。JDK 7 的扰动函数更复杂（多轮右移异或），JDK 8 起简化为现在这个形式。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`null` 键会落在哪个桶？——`null` 的哈希值恒为 0，因此永远落在 0 号桶。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q15",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "为什么 `HashMap` 的容量必须是 2 的幂？",
+    "answer": "源码注释在两处明确要求：默认初始容量常量旁写着「MUST be a power of two」，桶数组字段旁写着「When allocated, length is always a power of two」；用户传入的初始容量会被 `tableSizeFor` 向上取整到最近的 2 的幂。好处有两个：`hash & (n - 1)` 可以取代取模运算；扩容时节点要么留在原位、要么移到「原位 + 旧容量」，不需要重新计算哈希。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`new HashMap(100)` 的实际容量是多少？——`tableSizeFor(100)` 向上取整到 128。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q16",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "负载因子 0.75 是怎么来的？调大调小分别有什么代价？",
+    "answer": "默认值 0.75 在时间与空间之间提供较好折中。阈值等于容量乘以负载因子，元素个数超过阈值就触发扩容。调大负载因子降低空间开销但增加查找成本；调小则相反。文档还提醒：迭代集合视图的耗时与「容量 + 元素个数」成正比，因此重视迭代性能时不应把初始容量设得过高、或把负载因子设得过低。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`HashMap` 的六个关键常量取值是多少？——默认初始容量 16、容量上限 2^30、默认负载因子 0.75、树化阈值 8、退化阈值 6、最小树化容量 64。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q17",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "扩容在什么时候触发？是「达到阈值」还是「超过阈值」？",
+    "answer": "超过阈值。源码在 `putVal` 末尾写的是 `if (++size > threshold) resize();`——先插入、再自增、再比较。扩容时容量翻倍（`newCap = oldCap << 1`），阈值同样翻倍，到达 `MAXIMUM_CAPACITY` 后不再扩容。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么顺序很重要？——因为判断发生在插入之后，所以扩容后的 `size` 一定严格大于阈值，不会出现「刚好等于阈值」的边界。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q18",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "扩容时旧桶里的节点怎么重新分布？为什么要这样设计？",
+    "answer": "判定依据不是重新算哈希，而是 `if ((e.hash & oldCap) == 0)`：为 0 留在原位 `newTab[j]`，否则移到 `newTab[j + oldCap]`。原因是容量翻倍后 `newCap - 1` 比 `oldCap - 1` 多出一个高位比特，节点在新表中的下标只取决于这一位是 0 还是 1。因此一次扩容的拆分代价与**元素个数**成正比，而不是与「容量 × 元素个数」成正比。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "拆分时节点顺序会乱吗？——不会。JDK 25 源码在单节点那条分支上写着 `// preserve order`，说明拆分保持了节点在原链表中的相对顺序，即尾插。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q19",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "树化的完整条件是什么？「链表到 8 就转红黑树」准确吗？",
+    "answer": "不够准确。源码的判断是 `if (binCount >= TREEIFY_THRESHOLD - 1) treeifyBin(tab, hash);`——`binCount` 是新节点在桶内链表中的位置下标，条件成立时桶里**已经有 8 个节点、正在插入第 9 个**。紧接着 `treeifyBin` 还有前置检查：`if (tab == null || (n = tab.length) < MIN_TREEIFY_CAPACITY) resize();`——表长度小于 64 时**不树化，只扩容**。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么要加这个「表长 64」的条件？——因为桶内节点变多更可能是容量不足造成的，扩容能直接摊薄碰撞；此时建树既昂贵又解决不了根本问题。只有表已经足够大、碰撞仍然严重时，才值得付出红黑树的代价。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q20",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "红黑树内部怎么比较两个键？`hashCode` 相同、`equals` 为 false 的两个键怎么办？",
+    "answer": "先用 `comparableClassFor` 与 `compareComparables`——如果键实现了 `Comparable` 且类型可比，就用比较顺序打破平局（文档表述为「当键是 `Comparable` 时，本类可能使用键之间的比较顺序来帮助打破平局」）。如果比较结果仍为 0，才进入 `tieBreakOrder`：先比较 `getClass().getName()`，仍相同则比较 `System.identityHashCode`。这样保证两个不相等的键在树里总有确定的先后，红黑树结构才能维持。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "树会一直保持吗？——不会。扩容拆分后若子树节点数不超过退化阈值 6，源码会调用 `untreeify` 退化成链表；删除节点使树过小时同样退化。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q21",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "JDK 7 的 `HashMap` 在并发下有什么问题？成环机制的依据是什么？",
+    "answer": "JDK 7 扩容搬运节点时用**头插法**（`e.next = newTable[i]; newTable[i] = e;`），JDK 8 起改为尾插并保持顺序；JDK 7 的扰动函数也与 JDK 8 之后不同——这些都能在两版源码中直接看到。并发方面，OpenJDK 的 bug 库有官方记录 **JDK-7027300「Unsynchronized HashMap access causes endless loop」**（fixVersion 为 8），Oracle 工程师在其中评论自己在其他场合也见过 `HashMap` 并发更新时的无限循环；另有 **JDK-6423457「(coll) High cpu usage in HashMap.get()」**。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "「头插法 → 并发扩容 → 环形链表 → 死循环」这条因果链有官方依据吗？——没有。JBS 全文检索、源码注释与 JEP 中都没有明确表述，网上流传的都是二手资料。可以确定的是 JDK 7 源码确为头插、并发导致的死循环有官方 bug 记录，两者之间的机制细节属于推断。树化改动的一手依据是 JEP 180 与 JDK-8023463。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q22",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`LinkedHashMap` 的插入序和访问序有什么区别？重复 `put` 会改变顺序吗？",
+    "answer": "默认是**插入顺序**：`head` 指向最老的条目、`tail` 指向最新的条目，对已存在的键再次 `put` **不会**改变它的位置。用带 `accessOrder` 参数的构造器时切换为**访问顺序**，最近访问的条目移到表尾。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "哪些方法算「一次访问」？——`put`、`putIfAbsent`、`get`、`getOrDefault`、`compute`、`computeIfAbsent`、`computeIfPresent`、`merge`；`replace` 只在值确实被替换时算一次；`putAll` 对每个映射算一次；**其余方法不产生访问**。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q23",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "access-order 模式下，在迭代过程中调用 `get` 会怎样？为什么？",
+    "answer": "会抛 `ConcurrentModificationException`。因为在 access-order 模式下，**仅仅调用 `get` 就是一次结构修改**——源码在 `afterNodeAccess` 中把节点移到表尾并递增修改计数，而该模式的迭代器是 fail-fast 的。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "这个设计带来了什么不便？——access-order 的 `LinkedHashMap` 不能在迭代遍历的同时做读取，任何读取都会破坏迭代器状态。要边遍历边读，得先复制一份快照再遍历副本。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q24",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "用 `LinkedHashMap` 实现 LRU 缓存要靠哪几个机制？",
+    "answer": "三条规则组合：\n\n1. `accessOrder=true` 让 `get`/`put` 把条目移到表尾，于是链表头部永远是**最久未使用**的条目；\n2. `removeEldestEntry(Map.Entry eldest)` 在 `put` 与 `putAll` 插入新条目之后被调用，传入的正是链表头部那个最老的条目；\n3. 覆写它让它在 `size() > maxEntries` 时返回 `true`，该条目即被移除。默认实现返回 `false`，不淘汰。\n\n```java\npublic final class LruCache<K, V> extends LinkedHashMap<K, V> {\n    private final int maxEntries;\n    public LruCache(int maxEntries) {\n        super(16, 0.75f, true);\n        this.maxEntries = maxEntries;\n    }\n    @Override\n    protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {\n        return size() > maxEntries;\n    }\n}\n```",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么不能只在 `get` 里手动 `remove` 再 `put` 来模拟访问序？——因为那会触发两次结构修改并破坏迭代器状态，而且 access-order 已经由实现保证，手工模拟只会引入额外风险。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q25",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`TreeMap` 保证什么复杂度？它的范围视图是副本吗？",
+    "answer": "文档保证 `containsKey`、`get`、`put`、`remove` 的时间代价为 log(n)，因为它基于红黑树。范围视图 `headMap`、`tailMap`、`subMap` 返回的是**原映射的视图**，不是副本。首尾操作有 `firstEntry`/`lastEntry`/`pollFirstEntry`/`pollLastEntry`，邻近查询有 `lowerEntry`（严格小于）、`floorEntry`（不大于）、`ceilingEntry`（不小于）、`higherEntry`（严格大于）。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "这些方法返回的 `Map.Entry` 能 `setValue` 吗？——不能，它们返回的是**快照**，不支持 `setValue`。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q26",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "比较器与 `equals` 不一致时，`TreeMap` 会怎样？",
+    "answer": "行为仍然是良定义的，但它不再遵守 `Map` 接口的一般契约。文档原文是：树映射维持的顺序必须与 `equals` **一致**才能正确实现 `Map` 接口；如果顺序与 `equals` 不一致，其行为**仍然是有良好定义的**，只是不再遵守 `Map` 的一般契约。实际后果是：比较器认为相等（`compare` 返回 0）的两个键会被当成同一个键，即使它们的 `equals` 返回 `false`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`TreeMap` 接受 `null` 键吗？——自然排序下不接受：使用自然排序、或比较器不允许 `null` 键时，`get`/`put`/`containsKey` 对 `null` 键抛 `NullPointerException`，因为 `null` 无法参与比较。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q27",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "重写 `equals` 不重写 `hashCode` 会发生什么？",
+    "answer": "两个 `equals` 为 `true` 的对象会被哈希集合当成不同元素，去重与查找全部失效。`Object` 文档的约束是「如果两个对象按 `equals` 相等，则两者的 `hashCode` 必须产生相同的整数结果」；`HashMap` 用哈希值定位桶、用 `equals` 确认键，`HashSet` 用 `equals` 判重——`hashCode` 不一致时对象散落到不同桶，根本走不到 `equals` 比较那一步。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`hashCode` 的第二条约束是什么？——「在 `equals` 比较所用的信息未被修改的前提下，必须一致地返回同一个整数」，这条约束直接引出下一题的「可变键」问题。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q28",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "为什么可变对象不能做 `HashMap` 的键？",
+    "answer": "`Map` 文档明确警告，使用可变对象作键时必须格外小心——如果对象在作为键期间被修改了影响 `equals` 比较的值，映射的行为是**未指定的**。原因是：对象放进去之后，若参与 `equals`/`hashCode` 的字段被修改，它的哈希值随之改变，但条目仍留在**原来的桶**里；后续用同一个对象查找时算出的桶下标已经不同，于是「明明放进去过，却查不到」。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "那 `record` 作键是不是就安全了？——`record` 的 `equals`/`hashCode` 由组件自动生成，组件字段是 `private final`，天然满足「参与相等性的状态不变」。但 `record` 只是**浅不可变**：如果组件是可变集合或数组，内部状态仍可能被改写，这时仍需防御性复制。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q29",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "大量 `hashCode` 相同的键会怎样？树化能解决问题吗？",
+    "answer": "`HashMap` 文档指出，使用大量 `hashCode()` 相同的键必然会拖慢任何哈希表的性能。正常情况下 `get`/`put` 是常数时间，前提是哈希函数把元素均匀分散到桶中；大量碰撞时桶内链表变长，极端情况下退化为线性扫描。树化把最坏情况从 O(n) 降到 O(log n)，是**缓解**而不是消除——而且它还受「表长 ≥ 64」条件限制。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "工程上怎么避免？——保证键的 `hashCode` 分布均匀；对 `String` 之外的自定义键，重写 `hashCode` 时用 `Objects.hash` 或等价方式混合多个字段，避免只用单一易撞字段。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q30",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "什么叫「自然序与 `equals` 一致」？不一致会怎样？",
+    "answer": "`Comparable` 文档强烈建议（但不强制）自然序与 `equals` 一致，理由是「不带显式比较器的有序集合（和有序映射）在元素（或键）的自然序与 `equals` 不一致时会表现得很奇怪」。`Comparator` 把「一致」定义得很精确：`c.compare(e1, e2) == 0` 与 `e1.equals(e2)` 的布尔值相同。文档同样警告，用与 `equals` 不一致的比较器去排序有序集合或有序映射时要格外小心。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "「表现得很奇怪」具体指什么？——`compare` 返回 0 的一对元素会被 `TreeSet`/`TreeMap` 当成同一个元素，尽管它们的 `equals` 返回 `false`；这会让 `contains`、`add` 的结果与调用方按 `equals` 的直觉不符。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q31",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`List.sort` 是稳定排序吗？它的默认实现怎么做的？",
+    "answer": "必须是**稳定**的，不得重排相等的元素。默认实现是先把元素取出到数组、排序、再用 `ListIterator` 逐个写回——文档说明这样做是为了避免对链表原地排序导致的 n² log(n) 代价。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`Comparator` 的组合工厂有哪些？——`comparing` 按一个键函数提取比较依据，`thenComparing` 在前一个比较结果为 0 时追加下一级依据，`nullsFirst` 与 `nullsLast` 分别把 `null` 视为小于或大于非 null 值；它们都从 JDK 8 起可用。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q32",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`List.of` 与 `List.copyOf` 分别从哪个版本开始提供？",
+    "answer": "`List.of`/`Set.of`/`Map.of` 从 **JDK 9** 起提供；`List.copyOf`/`Set.copyOf`/`Map.copyOf` 从 **JDK 10** 起提供。共同契约是：不允许 `null` 元素（传入 `null` 抛 `NullPointerException`），任何修改方法抛 `UnsupportedOperationException`，`Set.of`/`Map.of` 遇到重复元素或重复键抛 `IllegalArgumentException`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "它们是引用透明的副本吗？——`List.copyOf` 按原集合的迭代顺序返回不可修改列表；`Set.copyOf`/`Map.copyOf` 的文档说明原集合之后的修改不会反映到返回值上，但实现注记指出**如果传入的已经是不可修改集合，`copyOf` 一般不会真的复制**。所以不要指望靠 `copyOf` 得到一个与原对象隔离的副本。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q33",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Collections.unmodifiableList` 与 `List.copyOf` 的本质区别是什么？",
+    "answer": "前者是**不可修改视图**，后者是**独立副本**。`Collections.unmodifiableList` 的文档写明它返回指定列表的不可修改**视图**，查询操作会「穿透」到指定列表，直接或通过迭代器修改返回列表的尝试都会抛 `UnsupportedOperationException`——但底层列表仍可被持有其引用的一方修改，改动对视图可见。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "什么时候会因此踩坑？——把内部可变列表包一层视图返回给外部时，外部确实无法修改；但内部如果继续持有原列表并修改，外部看到的内容会意外变化。要真正的不可变，就得用 `List.of`/`copyOf` 这类值语义集合。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q34",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "可以依赖 `Set.of` 或 `Map.of` 的遍历顺序吗？",
+    "answer": "不可以。文档明确写明「集合元素的迭代顺序是**未指定的**，且可能发生变化」。需要确定顺序时用 `LinkedHashSet` / `LinkedHashMap`，或显式排序。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "那 `List.of` 的顺序呢？——`List.of` 是有序列表，顺序就是传入的顺序；只有 `Set.of` 与 `Map.of` 的迭代顺序不确定。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q35",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ConcurrentHashMap` 为什么不允许 `null` 键和值？",
+    "answer": "官方给出的理由是：因为映射中的键和值永不为 `null`，`null` 可以作为「当前没有任何结果」的**可靠原子指示**。源码里 `putVal` 的第一行就是 `if (key == null || value == null) throw new NullPointerException();`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "常见说法「并发下无法区分键不存在与键存在但值为 null」对吗？——这与官方表述方向一致，但**不是官方措辞**。官方原话是「`null` 可以作为当前没有任何结果的可靠原子指示」。回答时按官方表述说更稳妥。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q36",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ConcurrentHashMap` 的同步粒度是什么？读取需要加锁吗？",
+    "answer": "从源码可以读到：桶为空时用 `casTabAt` 做 CAS 插入，源码注释写着 `// no lock when adding to empty bin`；桶非空时进入 `synchronized (f)`，锁的是**桶的首节点**，不是整张表。`Segment` 类仍然存在，但源码注释写明它只在序列化时以最小形式实例化，已不参与并发控制。文档印证：读取操作不需要加锁，并且**不支持**以阻止所有访问的方式锁住整张表。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "「整表锁 vs 桶头锁」这个对比有官方对照表吗？——没有。官方文档能确认的是 `Hashtable` 是同步的、`ConcurrentHashMap` 的读操作不需要加锁且不支持整表加锁；「桶头锁」的依据来自源码。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q37",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`compute` 系列方法对传入的函数有什么约束？",
+    "answer": "约束有三条：\n\n1. 函数**不得**在计算过程中修改本映射（`compute`/`computeIfPresent`/`computeIfAbsent` 都有此声明，`merge` 要求不得尝试更新本映射的其他映射项）；\n2. 递归更新会抛 `IllegalStateException`——文档说明这是「计算过程可检测地尝试了递归更新，且该更新否则永远无法完成」；\n3. 文档提醒计算期间其它线程的更新可能被阻塞，因此**计算函数应当短而简单**。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "批量操作的 `parallelismThreshold` 怎么用？——当前映射规模小于阈值时顺序执行；传 `Long.MAX_VALUE` 抑制全部并行；传 `1` 获得最大并行度。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q38",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ConcurrentHashMap` 的迭代器会抛 CME 吗？`size()` 可以用于程序控制吗？",
+    "answer": "迭代器、`Spliterator` 与枚举都不抛 `ConcurrentModificationException`，它们返回的元素反映「迭代器创建时或之后某一时刻」哈希表的状态；`keySet()`/`values()`/`entrySet()` 视图的迭代器与 `Spliterator` 是弱一致的。`size()` **不能用于程序控制**——文档说 `size`、`isEmpty`、`containsValue` 这类聚合方法只有在其它线程没有并发更新时才通常有用，否则它们反映的是瞬时状态，「可能足以用于监控或估算，但不适合用于程序控制」。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "那「判断映射是否为空」该怎么写？——不能依赖 `size() == 0`；要么用单线程下的 `isEmpty()`，要么用 `get(key) == null` 这类针对具体键的判断，或改用 `putIfAbsent`/`computeIfAbsent` 这类原子操作把「检查 + 创建」合并成一步。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q39",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`CopyOnWriteArrayList` 的适用场景是什么？它的迭代器有什么限制？",
+    "answer": "所有修改操作都**复制一份新的底层数组**后替换，文档说「这通常代价高昂，但当遍历操作远多于修改时可能比替代方案更高效」。迭代器是快照式的：使用创建迭代器那一刻的数组引用，保证不抛 CME，也**不会反映**创建之后的任何增删改；迭代器上的 `remove`、`set`、`add` 一律抛 `UnsupportedOperationException`。它允许 `null` 元素。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "写多会怎样？——每次修改都要复制整个数组，代价不可接受。写多的场景应该用 `ConcurrentLinkedQueue`、锁保护的 `ArrayList` 或其它并发结构。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q40",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`BlockingQueue` 家族为什么都不接受 `null`？各实现的容量特性是什么？",
+    "answer": "因为 `null` 被用作 `poll` 操作失败的**哨兵值**，所以实现一律抛 `NullPointerException`。容量特性：\n\n| 实现 | 容量 | 备注 |\n|---|---|---|\n| `ArrayBlockingQueue` | 有界，创建后不可变 | 可选公平策略，默认不保证 FIFO |\n| `LinkedBlockingQueue` | 可选有界，未指定时为 `Integer.MAX_VALUE` | 无公平策略 |\n| `SynchronousQueue` | 无内部容量，连 1 个都不缓存 | 插入必须等待一个线程取走 |\n| `PriorityBlockingQueue` | 逻辑无界 | 迭代器不保证有序；可能因资源耗尽而 OOM |\n| `DelayQueue` | 无界 | 元素到期（`getDelay` ≤ 0）才可移除 |",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`PriorityBlockingQueue` 既然无界，`put` 会不会阻塞？——不会因为容量阻塞，它是逻辑无界的；代价是元素堆积可能导致 `OutOfMemoryError`。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q41",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "需要「按插入顺序输出 + 按范围查询」时，该选 `TreeMap` 还是 `LinkedHashMap`？",
+    "answer": "两者都不能同时满足。`LinkedHashMap` 提供插入顺序但没有按键有序，无法做范围查询；`TreeMap` 提供按键有序和范围查询，但遍历顺序由比较器决定，不是插入顺序。必须取舍：若范围查询是硬需求，选 `TreeMap` 并接受遍历顺序不是插入顺序；若插入顺序是硬需求，选 `LinkedHashMap` 并接受范围查询要自己实现（或额外维护一份有序索引）。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "有没有折中方案？——把两者组合：主存储用 `LinkedHashMap` 保持插入序，另建一个 `TreeMap<String, Order>` 作为索引承担范围查询。代价是两份存储要保持一致，写入路径需要同时更新。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q42",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "给你一个「多线程共享的键值缓存」，你会怎么选实现并保证安全？",
+    "answer": "选 `ConcurrentHashMap`，并注意四件事：\n\n1. 键必须不可变（参与 `equals`/`hashCode` 的字段不能改），否则查找会失效；\n2. 读用 `get`，不需要额外同步；写优先用 `putIfAbsent`/`computeIfAbsent`/`merge` 把「检查 + 写入」合并成原子操作，避免先查后写的竞态；\n3. 需要过期淘汰时，在 `computeIfAbsent` 的 mapping function 里做**短而简单**的计算，不要在里面修改同一个映射（会抛 `IllegalStateException`），也不要长时间阻塞（会阻塞其它线程的更新）；\n4. 不要用 `size()` 做程序控制，只把它当监控指标。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "如果还要「限制容量 + 最近最少使用淘汰」呢？——`ConcurrentHashMap` 没有内置的淘汰机制。可以在 `computeIfAbsent` 里顺手维护一个访问时间戳，配合定时任务清理；或者直接用成熟的缓存库（如 Caffeine），不要自己用 `LinkedHashMap` 包装同步——access-order 下 `get` 就是结构修改，与并发需求直接冲突。",
+    "source": "后端/Java/Java基础/Java 集合框架（面试题）.md · Q43",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "集合框架"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::集合框架",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "对象的 identity、state、behavior 分别是什么？",
+    "answer": "identity 是对象身份，两个内容相同的对象仍可以不是同一个对象，引用类型的 `==` 比较身份；state 是对象当前字段状态；behavior 是对象响应方法调用的方式，重写让同一调用在不同实际类型上执行不同实现。类既是类型契约也是实现定义，对象是运行期实例。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "两个引用变量指向同一对象时，赋值和参数传递会复制对象吗？——不会，只复制引用的值。重新赋值参数只改本地引用，调用方不可见；通过引用修改共享对象内容，调用方可见。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q1",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "为什么「把需求中的名词都设计成类」不是真正的面向对象？",
+    "answer": "类需要明确职责、不变量和协作契约，而不是名词映射。设计应先看能力边界：谁负责维持状态合法、调用方依赖什么、哪些实现可以替换。把所有名词都类化，再为字段配 getter/setter，往往只是分散的数据结构，行为与规则仍散落在服务代码里。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "怎样把规则放回对象边界？——例如账户余额只能通过 deposit/withdraw 修改，订单对外提供 payableAmount，而不是让外部读取全部字段后随意计算和写回。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q2",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "封装是不是私有字段加 getter/setter？",
+    "answer": "不是。封装的本质是组织状态与相关行为、隐藏实现、保护不变量。为每个字段机械生成 getter/setter，只是把字段换了一种公开方式。有效封装应让构造器建立合法状态、让方法维持状态合法，并避免暴露可被外部修改的内部组件。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "不可变对象用了 final 字段就一定不可变吗？——不一定。final 只固定引用，引用指向的 List、数组等仍可变；需要不可变组件、防御性复制或不可修改返回值。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q3",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "Java 四种访问级别如何区别？protected 在不同包的子类中有什么额外约束？",
+    "answer": "private 仅本类；package-private 本类和同包；protected 本类、同包以及不同包子类中按继承规则访问；public 任意可访问位置。protected 不是「子类拿任意父类引用都能访问」：不同包子类通过继承访问 protected 实例成员时，访问表达式的类型受到限制。protected 是面向子类的扩展契约，公开后也要长期维护。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "顶级类能声明 private 或 protected 吗？——普通顶级类通常只能 public 或 package-private；private/protected 主要用于成员和嵌套类型。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q4",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "如何实现一个包含 List 的不可变对象？",
+    "answer": "字段声明 private final 只是第一步。构造器中用 `List.copyOf(input)` 做防御性复制，访问器返回不可修改列表，不额外暴露 setter 或可写视图。这样既阻止调用方通过原列表修改，也阻止通过对象返回值修改。若组件本身包含可变元素，还要继续检查整个对象图。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "final 对基本类型和引用类型分别锁定什么？——基本类型锁定数值；引用类型锁定引用本身，对象内容不自动锁定。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q5",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "默认构造器什么时候生成？构造器能否被继承或重写？",
+    "answer": "只有类没有显式声明任何构造器时，编译器才生成与类可见性一致的无参默认构造器，并调用父类无参构造器。一旦声明任何构造器，默认构造器不再生成。构造器不是类成员，不继承，也不能重写；可以重载，并用 `this(...)` 或 `super(...)` 委托。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "父类没有无参构造器会怎样？——子类构造器必须显式调用一个可访问的父类构造器；否则编译器无法插入默认 `super()`，编译失败。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q6",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`new Sub()` 时实例字段与构造器按什么顺序执行？",
+    "answer": "先为包含父类和子类全部实例字段的对象分配空间，并写入默认值；然后进入构造器递归。常规路径先执行父类构造过程，父类返回后按源码顺序执行本类实例字段初始化器和实例初始化块，最后执行本类构造器其余语句。类静态初始化是另一套过程，不会随每次 new 重复。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "Java 25 的灵活构造器体改了什么？——JEP 513 正式允许在显式 `this(...)` / `super(...)` 前执行安全的前置语句，例如参数校验和字段赋值；但这些语句不能提前使用尚未完成父类初始化的 this 对象。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q7",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "为什么不能在构造器中调用可重写方法？",
+    "answer": "父类构造器运行时，对象实际类型已经是子类，所以可重写实例方法会动态分派到子类；但子类字段初始化器还没执行，子类方法可能读到 0、false、null 等默认值。JLS 示例输出就是先 0 后 3。这会把未初始化完成的对象暴露给可替换行为。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "怎样规避？——构造器只做必要初始化，不调用可重写方法；可重写流程延迟到构造完成后；确实要调用时使用 private、static 或 final 固定实现，也不要在构造器中启动持有 this 的线程或回调。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q8",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "this 和 super 的本质区别是什么？",
+    "answer": "this 是当前对象引用，可访问当前实例、解决字段遮蔽、传递当前对象，或在 `this(...)` 中委托同类构造器；super 用于从直接父类型访问被隐藏字段、被重写方法或父类构造器，不是可独立保存的普通对象引用。静态上下文没有当前对象，不能直接使用 this。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "怎样访问外部类当前实例？——成员内部类中用 `Outer.this`；`super` 不解决外部类引用问题。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q9",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "static 方法支持多态吗？",
+    "answer": "不支持普通实例方法的动态分派。子类同签名 static 方法是隐藏父类方法，实际调用由编译期引用类型决定。static 字段全类共享，static 方法不依赖实例，应通过类名调用，避免用实例引用造成误解。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "接口 static 方法也一样被实现类继承吗？——不是。接口 static 方法属于接口本身，不被实现类或子接口继承；这与类中可访问 static 方法的继承规则要分开。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q10",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "final 修饰变量、方法和类分别表示什么？",
+    "answer": "final 变量只能赋值一次；final 方法不能被重写；final 类不能被继承。`static final` 不自动等于编译期常量，只有基本类型或 String 的 final 变量由编译期常量表达式初始化，才成为会被内联的 constant variable。`static final List` 仍只是不可重新赋值的引用。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "private、static 方法再加 final 有必要吗？——它们本来就不参与普通实例方法重写，额外 final 通常没有表达收益。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q11",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "子类是否继承父类 private 字段、static 方法和构造器？",
+    "answer": "子类对象会为父类 private 实例字段分配空间，但 private 成员不作为子类可继承成员，子类不能直接引用，只能通过父类公开行为操作。类中可访问的 static 方法可以继承，但同签名声明属于隐藏而非重写；构造器不是成员，不继承。接口 static 方法不被实现类继承。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "父类私有字段既然存在，为什么还说没有继承？——「对象包含存储」与「成员进入子类可访问成员集合」是不同概念，JLS 的继承规则针对后者。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q12",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "父类引用指向子类对象时，字段、static 方法和实例方法分别怎么选？",
+    "answer": "字段和 static 方法看表达式的编译期类型：字段是隐藏，static 方法也是隐藏；可重写实例方法看对象运行期类型，执行最具体的重写实现。因此 `Base b = new Sub()` 下，`b.name` 取 Base 字段，`b.staticLabel()` 取 Base 静态方法，`b.describe()` 执行 Sub 重写。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么应避免字段隐藏？——同一对象中会存在两个同名字段，取值随引用类型变化，容易误导读者，也增加维护成本。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q13",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "为什么「是一种」还不足以证明应该使用继承？",
+    "answer": "继承要求真正的子类型契约和可替代性，不只是现实语义。子类不能随意加强前置条件、削弱结果保证或破坏父类行为约定。例如可变矩形允许独立设置宽高，正方形子类必须联动修改，就可能违反父类契约。还要检查父类是否为扩展设计、是否记录自用关系、继承耦合是否值得。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "只是想复用代码怎么办？——优先组合和转发，不为复用实现强行建立父子类型。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q14",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "多态的编译期和运行期分别做什么？",
+    "answer": "编译期依据引用的声明类型检查方法可访问性并确定重载签名；运行期对可重写实例方法读取目标对象实际类型，选择最具体的重写实现。多态的关键是同一实例方法调用因实际对象不同而执行不同实现，不只是「父类引用指向子类对象」这句形式。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "哪些调用不参与动态分派？——static、private、final 等不可普通重写的调用不参与；字段访问也不参与。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q15",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "重载和重写的核心区别是什么？",
+    "answer": "重载参数列表不同，在编译期按实参声明类型选择签名，返回值本身不能区分重载；重写发生在父子类型，签名兼容，在运行期按目标对象实际类型分派。重写可协变返回，可见性不能缩小，throws 不能增加父类未声明的受检异常。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么建议写 @Override？——让编译器验证重写意图；方法名、参数类型或父类签名变化导致并未重写时，会直接报错，而不是悄悄产生一个新方法。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q16",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "把子类对象强转成父类，能关闭多态吗？super 呢？",
+    "answer": "不能。强转只改变表达式的编译期类型，不改变对象实际类型，可重写实例方法仍动态分派。`super.method()` 是当前类中显式调用父类实现的语法，常用于扩展父类行为，不是调用方通用的「关闭多态开关」。绝不允许替换的行为应声明 final、private 或 static。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "接口默认方法如何显式复用？——实现类重写后可用 `DirectInterface.super.method()`，接口名必须指向合法的直接父接口默认方法。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q17",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "现代 Java 接口可以包含哪些成员？",
+    "answer": "常量字段（隐式 public static final）、public 抽象实例方法、default 实例方法、static 方法、Java 9+ 的 private/private static 内部辅助方法，以及嵌套类型。接口不能有普通实例字段来保存每个实现对象的状态；接口 static 方法不被实现类或子接口继承。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "default 方法的价值和边界是什么？——价值是为接口演进提供默认实现、减少所有实现类同步修改；边界是过多业务逻辑会让接口契约复杂，默认方法不应变成新的实现堆放地。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q18",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "接口和抽象类怎么选择？",
+    "answer": "接口表达能力和类型契约，一个类可实现多个，适合不相关类型共享能力；抽象类可包含实例状态、构造器、具体方法和完整访问控制，适合紧密相关实现共享骨架。需要多重类型继承、只关心行为时优先接口；需要共享非静态字段、非 public 成员或公共构造过程时考虑抽象类。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "抽象类必须有抽象方法吗？——不必须。没有抽象方法也可声明 abstract 来禁止直接实例化；它仍可拥有构造器，由子类调用。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q19",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "多个接口的同签名 default 方法冲突怎么解决？",
+    "answer": "三条主线：类的实例方法优先于接口默认方法；更具体的子接口默认方法优先于较通用父接口；两个互不相关接口提供同签名默认实现时，实现类必须显式重写。重写后可以用 `Reader.super.name()` 调用直接父接口的默认实现。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "父类方法能否实现接口抽象方法？——可以，继承来的合法 public 实例方法可满足接口契约；类优先规则也解释了父类具体方法会压过接口默认方法。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q20",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "模板方法模式如何限制继承风险？",
+    "answer": "父类用 final 方法固定稳定流程，把必须变化的步骤声明 abstract，把可选替换步骤设计为受控的 protected 方法。这样扩展点显式，而不是所有 public/protected 方法都可被子类任意替换。父类仍应文档化自用关系与调用顺序。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么不把模板方法也允许重写？——它承载流程不变量，开放重写会让子类跳过校验、资源清理或步骤顺序，破坏父类对调用方的承诺。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q21",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "什么是脆弱基类问题？请用计数 HashSet 说明。",
+    "answer": "子类正确性依赖父类实现细节，父类版本变化可能让未修改的子类失效。计数 HashSet 同时重写 add 和 addAll，并分别计数；如果父类 addAll 内部调用 add，批量添加会被重复计数。父类是否采用这种自用是实现细节，子类却依赖它，这就是脆弱基类问题。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "只重写 add 就一定能解决所有问题吗？——在这个例子里能减少重复计数，但一般继承仍面临父类新增入口、契约变化和意外重写等风险，不能把它推广为「继承都安全」。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q22",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "组合和转发如何解决这个问题？",
+    "answer": "新类持有 Set 组件而不是继承 HashSet，并实现同一 Set 接口；add/addAll 在包装层显式计数，再调用组件方法。组件如何自用不会影响包装层计数。组件可以是 HashSet、TreeSet 等任意 Set，获得更强替换性。可把纯转发抽成 ForwardingSet，装饰器只覆盖关心方法。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "组合的代价是什么？——需要写转发代码、增加对象层数；可通过可复用转发基类或现有库减少样板，但不能为了回避继承制造无意义包装。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q23",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "「组合优于继承」是否意味着不要使用继承？",
+    "answer": "不是。它主要针对实现复用。真正子类型关系、父类为扩展明确设计且契约稳定时，继承合理；接口实现和抽象类骨架也都有价值。只想复用具体实现、需要运行期替换组件、组合多种能力或隐藏父类 API 缺陷时，优先组合。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "继承和组合在关系上怎样区分？——继承通常表达 is-a 和可替代性；组合表达 has-a/使用组件。但最终还要检查契约与耦合，不能只背两个英文词。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q24",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "equals 必须满足哪些契约？",
+    "answer": "对非 null 引用满足自反、对称、传递、一致，并且 `x.equals(null)` 为 false。Object 默认 equals 与 `==` 一样比较身份；按状态重写时，要处理同一引用快速路径、null 与不兼容类型，再比较参与等价性的字段。非 final 值类让子类增加相等性状态，很容易破坏对称或传递。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "final 类中为什么常用 instanceof 做类型检查？——它同时排除 null 和非该类型，可结合模式变量简化代码；final 又排除了子类状态造成的对称性问题。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q25",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "为什么重写 equals 必须一起重写 hashCode？哈希相同是否说明相等？",
+    "answer": "规范要求 equals 相等的对象必须有相同 hashCode，否则 HashMap/HashSet 会把相等对象分到不同桶，破坏查找。反过来不成立：不等对象允许哈希相同，碰撞后仍需 equals 确认。第三条契约是参与 equals 的信息不变时，同一对象多次哈希结果一致。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "把可变对象放进 HashSet 后修改关键字段会怎样？——对象仍在按旧哈希确定的桶里，新哈希可能指向另一个桶，后续 contains/remove 可能失败。应让参与 equals/hashCode 的字段不可变。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q26",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "equals 中用 getClass 和 instanceof 有什么区别？",
+    "answer": "getClass 要求运行期类型完全相同，instanceof 允许子类型。final 值类两者结果通常一致；可继承类中，instanceof 需特别验证父子对称性和传递性，getClass 又可能拒绝框架代理或子类。选择取决于等价契约，不能机械套用。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "Objects.equals(a, b) 有什么作用？——提供 null 安全的双向比较，避免手写判空；它不会改变对象自身 equals 契约。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q27",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "toString、getClass、clone 和 finalize 各有什么边界？",
+    "answer": "toString 应返回简洁可读文本，默认格式不是稳定解析协议；getClass 返回运行期类且是 final，不能重写；Object.clone 通常浅拷贝，类还需实现 Cloneable，引用组件不会自动深拷贝；finalize 已废弃并待移除，不能做确定性资源释放，资源应使用 AutoCloseable 和 try-with-resources。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "浅拷贝与深拷贝的核心差异？——浅拷贝复制字段值，引用字段仍共享组件；深拷贝继续复制内部可变对象图。是否需要深拷贝取决于共享是否安全及业务语义。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q28",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "静态嵌套类、成员内部类、局部类、匿名类分别适合什么？",
+    "answer": "静态嵌套类不依赖外部实例，适合与外部类逻辑相关的 Builder、辅助类型；成员内部类关联外部实例，适合需要访问外部对象非公开状态的协作对象；局部类是方法或代码块内的命名实现，适合局部多次实例化或需要构造器/额外方法；匿名类把实现与实例化合一，适合一次性实现且可能需要字段或额外方法。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "静态嵌套类能否访问外部 private 成员？——嵌套关系允许在访问规则内访问外部类私有成员，但因为没有隐含外部实例，操作实例成员时仍需显式对象引用。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q29",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "成员内部类如何创建？有什么内存与生命周期注意点？",
+    "answer": "先有外部对象，再用 `outer.new Inner()` 创建；内部类中可用 `Outer.this` 引用外部实例。内部对象持有外部实例关联，只要内部对象仍可达，外部对象通常也不会被回收。若不需要外部实例，应优先 static，避免无意延长外部对象生命周期。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "静态嵌套类怎么创建？——直接 `new Outer.Nested()`，不需要已有 Outer 对象。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q30",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "内部类捕获局部变量为什么要求 final 或 effectively final？",
+    "answer": "局部变量随方法调用存在于栈帧，而捕获它的对象可能活得更久，运行时需要复制其值。如果原变量和副本都能继续变化，两者语义会不一致，因此要求初始化后不再重新赋值，即 final 或 effectively final。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "effectively final 是加了隐式 final 修饰吗？——是语言语义上的「事实上不可重新赋值」，不要求源码写 final，但捕获后修改就会失去这一属性。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q31",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "匿名类和 Lambda 怎么选？this 有何不同？",
+    "answer": "只向函数式接口传一段行为时用 Lambda；需要命名类型、构造器、字段、额外方法时用局部类、匿名类或嵌套类。匿名类的 this 指向匿名类实例；Lambda 不引入新的 this 作用域，其中的 this 仍指向外部对象。匿名类不能声明具名构造器，但可有实例初始化块。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "匿名类可以添加额外方法吗？——可以，也可有字段；但这些成员通常只能在匿名类表达式内部使用，外部只能按声明的父类型契约调用。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q32",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "「内部类不能声明 static 成员」这句话正确吗？",
+    "answer": "要看版本。旧版教程有此限制，但 JEP 395 在 Java 16 已放宽，允许内部类声明显式或隐式静态成员，例如静态方法和嵌套 record。回答时应说明目标版本，不能把旧教程规则当成 Java 25 规则。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "局部 record 也有外部实例吗？——局部 record 隐式 static，不像普通局部类那样捕获外部实例或方法局部变量；嵌套 record 也隐式 static。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q33",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "enum 相比一组 static final 常量有什么优势？",
+    "answer": "枚举提供有限且明确的实例集合、类型安全、内置 values/valueOf、可比较身份，并可携带字段、方法和每个常量的特定实现。它适合订单状态等固定状态和行为；需要业务代码持续增加实现时，开放接口通常更合适。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "枚举构造器能 public 吗？——不能 public 或 protected；枚举实例由类声明固定，调用方不能随意 new。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q34",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "record 自动生成什么？它有哪些限制？",
+    "answer": "根据组件生成 private final 字段、同名访问器、规范构造器，以及基于组件的 equals/hashCode/toString。record 隐式 final，父类固定为 java.lang.Record，不能再 extends，也不能声明额外实例字段；可以实现接口、添加静态成员与实例方法。嵌套 record 隐式 static。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "紧凑规范构造器适合做什么？——参数校验和归一化，参数列表可省略，组件字段在末尾自动赋值；紧凑构造器体内不能再给组件字段赋值。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q35",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "record 一定不可变吗？",
+    "answer": "不是，它是默认浅不可变。组件字段 private final，但如果组件是数组、可变集合或可变对象，内部状态仍可能变化。需要防御性复制和不可修改访问器，例如在紧凑构造器中执行 `items = List.copyOf(items)`。record 适合透明值对象，不适合需要隐藏内部表示的复杂实体。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "record 的 equals/toString 格式能当稳定协议吗？——相等性遵守组件契约；toString 的具体格式可能变化，不应解析它来恢复组件值。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q36",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "sealed 解决了什么问题？permits 子类型有什么要求？",
+    "answer": "sealed 限制哪些类型可以直接扩展或实现当前类型，使封闭领域模型可被编译器理解。被许可子类型必须直接继承或实现，并声明 final、sealed 或 non-sealed；未命名模块下须同包，命名模块下须同模块。record 隐式 final，适合作为 sealed 的叶子类型。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "sealed 与 final 有何不同？——final 完全禁止子类型；sealed 允许指定子类型；non-sealed 则让某一支重新开放。sealed 不是新的访问控制。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q37",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "sealed + record + switch 的价值是什么？",
+    "answer": "sealed 给出完整类型集合，record 表达每种数据形态，switch 表达式据此做穷尽性检查，不必写 default 掩盖未知形态。未来新增被许可类型时，未覆盖的 switch 会编译报错，让模型与处理逻辑同步演进。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "所有接口都应该 sealed 吗？——不是。需要第三方或业务代码自由扩展的能力接口应开放；只有类型集合本身是封闭领域契约时，sealed 才有收益。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q38",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "设计一个可扩展的订单折扣计算，你会如何用接口和组合？",
+    "answer": "定义 DiscountRule 接口表达 `apply(amount)` 能力；不同折扣作为独立实现；CheckoutService 通过构造器持有 DiscountRule，而不是继承某个具体折扣类。这样调用流程只依赖能力，规则可替换、可单测，也不会继承具体实现细节。金额计算还要处理非法值和溢出。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "什么时候给 DiscountRule 加 sealed？——只有规则集合是封闭领域模型、需要 switch 穷尽检查时。若外部团队要持续提供规则，应保持接口开放。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q39",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "如何综合判断一个类的面向对象设计是否合理？",
+    "answer": "看四点：对象是否有清楚身份、状态与职责；构造器和方法是否持续保护不变量；扩展依赖的是稳定能力契约还是具体实现细节；继承是否满足可替代性，组合是否真正降低耦合。再检查分派边界、equals/hashCode 契约、可变组件泄漏和线程/回调中的 this 暴露。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "语言特性越多是否设计越好？——不是。接口、抽象类、record、sealed、内部类都应有明确职责；把特性堆进代码而不改善边界，只会增加理解成本。",
+    "source": "后端/Java/Java基础/Java 面向对象核心机制（面试题）.md · Q40",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "语言基础",
+      "面向对象"
+    ],
+    "difficulty": 3,
+    "category": "后端::Java::Java基础::面向对象",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "什么是 happens-before？规范给出了哪些边？",
+    "answer": "happens-before 是 JMM 里用来判断「一个动作的结果是否对另一个动作可见」的偏序关系。规范本身只定义了几条基本规则：程序次序规则（同一线程内按程序顺序）、监视器锁规则（unlock 先于后续对同一锁的 lock）、`volatile` 规则（对同一 `volatile` 变量的写先于后续读）、线程启动规则（`start()` 先于该线程内的任何动作）、线程终止规则（线程内的所有动作先于其它线程从 `join()` 返回）、中断规则、以及对象终结规则。其余结论由这些规则推导而来，而不是靠「时间上先发生」。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "「时间上先发生」和 happens-before 是一回事吗？——不是。规范明确说 happens-before 是偏序且不要求与时间顺序一致，两个动作没有 happens-before 关系时可能发生数据竞争，即使它们在时间上先后执行。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q1",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "什么是数据竞争？「正确同步」的条件是什么？",
+    "answer": "数据竞争指两个或多个线程访问同一个非 `volatile` 变量、至少有一个访问是写、且这些访问之间没有 happens-before 关系。规范规定：程序正确同步，则所有动作表现为按一个全局顺序执行（顺序一致）；程序未正确同步，则可能出现数据竞争，行为只受 happens-before 约束。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "把一个变量声明成 `volatile` 就消除数据竞争了吗？——对**该变量**的读写而言是；对其它共享变量，如果它们之间仍没有边，照样存在数据竞争。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q2",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "64 位的 `long` 和 `double` 读写是原子的吗？",
+    "answer": "不一定。规范规定非 `volatile` 的 `long` 与 `double` 的读写可能被拆成两次 32 位访问，因此不是按位原子的，可能出现 word tearing（读到一个「一半新一半旧」的值）。声明为 `volatile` 的 `long` / `double` 则保证按位原子。规范同时说明：实际实现中 64 位 JVM 上普通 `long` / `double` 读写通常是原子的，但**不应依赖**这一点。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "word tearing 只影响 `long` / `double` 吗？——规范把 word tearing 定义为「对一个 `volatile` 或非 `volatile` 变量的读写被视为单个动作的程度」，对引用类型和不超过 32 位的基本类型是按位原子的；`long` / `double` 是被特别点名的例外。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q3",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Thread.sleep` 和 `Thread.yield` 有同步语义吗？",
+    "answer": "没有。规范明确写出：sleep 与 yield 都不提供任何同步语义，具体来说它们不会在内存上建立 happens-before 关系，也不保证「唤醒后能看到别人写的数据」。要建立可见性，必须用 `volatile`、`synchronized`、原子类或 `java.util.concurrent` 里的工具。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "那 `Thread.sleep` 会释放它持有的监视器锁吗？——不会。`Object.wait()` 才会释放锁；`sleep` 在持有锁时睡眠，其它线程拿不到锁。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q4",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "Java 线程有哪几种状态？它们和操作系统线程状态是什么关系？",
+    "answer": "`Thread.State` 有六种：`NEW`（已创建未启动）、`RUNNABLE`（正在运行或等待 CPU）、`BLOCKED`（等待获取监视器锁）、`WAITING`（无限期等待另一个线程的特定动作，如 `wait()`、`join()`、`LockSupport.park()`）、`TIMED_WAITING`（带超时的等待，如带参的 `wait` / `sleep` / `join` / `parkNanos`）、`TERMINATED`（已退出）。这六种是 JVM 层面的状态，与操作系统调度状态不是一一对应。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`RUNNABLE` 包含「就绪」吗？——包含。规范把「正在执行」与「等待被调度」都归入 `RUNNABLE`，所以看状态是 `RUNNABLE` 不代表它真的在 CPU 上跑。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q5",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "同一个 `Thread` 对象能 `start()` 两次吗？直接调用 `run()` 会怎样？",
+    "answer": "`start()` 只能调用一次，第二次抛 `IllegalThreadStateException`；`run()` 只是普通方法，直接调用会在**当前线程**里同步执行，不会启动新线程。对虚拟线程而言，`run()` 直接调用不起作用——虚拟线程的 `run()` 不做任何事。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "守护线程与优先级如何继承？——新线程默认继承创建者的守护属性与优先级；虚拟线程则固定是守护线程、优先级固定为 `NORM_PRIORITY`，不受父线程影响。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q6",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "中断的语义是什么？`interrupted()` 与 `isInterrupted()` 有什么区别？",
+    "answer": "中断只是一个协作信号，被中断的线程可以自己决定如何响应。响应方式分四类：阻塞在 `Object.wait` / `Thread.join` / `Thread.sleep` 时抛 `InterruptedException` 并**清除**中断状态；`InterruptibleChannel` 的操作会关闭通道并置中断状态；`Selector` 会提前返回；其它情况下只是把中断状态置位，线程需要主动检查。`interrupted()` 是静态方法，会**清除**中断状态；`isInterrupted()` 是实例方法，不清除。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "捕获 `InterruptedException` 后该怎么做？——要么向上抛出，要么调用 `Thread.currentThread().interrupt()` 恢复中断状态，否则中断信号就丢了。`ThreadPoolExecutor` 在 `runWorker` 里就是按这个原则重新置位。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q7",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ThreadLocal` 为什么可能内存泄漏？`InheritableThreadLocal` 的 `childValue` 在哪个线程执行？",
+    "answer": "`ThreadLocalMap.Entry extends WeakReference<ThreadLocal<?>>`，键是弱引用、值是强引用。线程结束后 ThreadLocalMap 会随线程一起回收，但**线程长期存活**（典型是线程池里的核心线程）时，键被回收后留下的「值强引用」就没人清理——源码里只有当表空间不够时才会顺手清理过期条目，所以长时间存活的线程上大量使用 `ThreadLocal` 会有风险。`InheritableThreadLocal.childValue` 在**父线程**中调用，用于决定子线程拿到的初始值；是否继承由 `Thread.inheritInheritableThreadLocals` 控制。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "虚拟线程上用 `ThreadLocal` 有什么不同？——虚拟线程数量可以很大，每个线程一份 ThreadLocalMap 的开销会被放大，官方文档对此有专门提醒，并提供了 `jdk.traceVirtualThreadLocals` 用于追踪；`ScopedValue` 是 JDK 25 提供的替代方案（见 Q48）。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q8",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Object.wait` / `notify` 的规范语义是什么？和 `sleep` 的差别在哪？",
+    "answer": "每个对象都有一个监视器和一个等待集（wait set）。`wait()` 必须在持有该对象监视器时调用，否则抛 `IllegalMonitorStateException`；调用后线程释放监视器并进入等待集，直到被 `notify` / `notifyAll` 唤醒、被中断、或超时。唤醒后线程要**重新竞争并获取**监视器才能从 `wait()` 返回，所以返回并不代表条件成立，必须用 `while` 循环重新检查条件。`sleep` 不释放锁，也不涉及等待集。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么用 `notifyAll` 而不是 `notify`？——`notify` 只唤醒等待集里的一个线程，如果被唤醒的线程发现条件不成立而继续等待，其它本可以继续的线程可能永远不被唤醒（信号丢失）；`notifyAll` 让所有等待者重新竞争并各自检查条件，避免这种丢失。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q9",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "偏向锁现在还存在吗？",
+    "answer": "不存在了。JEP 374（JDK 15）把偏向锁置为默认关闭并废弃，JDK-8256425 把它标记为 obsolete；到 JDK 25 的 HotSpot 源码里已经没有 `biased` 相关的全局参数，`LockingMode` 的默认值是 `LM_LIGHTWEIGHT`（轻量级锁，且该值本身也标了 Deprecated）。所以「偏向锁」只应作为历史背景出现，不能再说它是默认锁策略。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么去掉？——JEP 374 给出的理由是偏向锁的撤销需要安全点、与现代大量使用原子操作的并发类库交互时收益有限、且带来实现复杂度。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q10",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "锁消除、锁粗化、锁膨胀这些优化各自在做什么？",
+    "answer": "- **锁消除**：JIT 确认锁对象不会被其它线程共享时（典型是逃逸分析证明对象不逃逸），直接去掉加解锁开销，由 `-XX:+EliminateLocks` 控制。\n- **锁粗化**：把相邻的多次加解锁合并成一次，减少重复开销，由 `do_locks_coarsening` 相关逻辑决定。\n- **锁膨胀**：轻量级锁竞争失败后升级为重量级锁（`ObjectMonitor`），之后竞争者会先尝试自旋（`ObjectMonitor::try_spin`）再阻塞。\n- 嵌套锁消除（`EliminateNestedLocks`）与逃逸分析（`DoEscapeAnalysis`）配合处理嵌套同步块。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "JDK 25 还有 `-XX:+UseAdaptiveSpin` 这个参数吗？——没有，在 JDK 25 的源码里找不到该参数；自适应自旋由运行时内部逻辑决定。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q11",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "虚拟线程在 `synchronized` 里阻塞会怎样？JDK 24 之后有什么变化？",
+    "answer": "JDK 21 的文档列出两种 pinning——在 `synchronized` 块内阻塞，以及调用 native / foreign 函数时阻塞；被 pin 住时载体线程无法卸载，虚拟线程的优势就失效了。JEP 491（JDK 24）改变了这一点：根因是监视器被记录在**平台线程**上，改造后虚拟线程可以获取、持有、释放监视器，并在阻塞获取监视器或调用 `Object.wait()` 时卸载。剩下的 pinning 只来自 native 代码回调进 Java 时阻塞。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "JEP 491 之后还需要把 `synchronized` 改写成 `ReentrantLock` 吗？——不需要，JEP 明确说无需为虚拟线程迁移到 `ReentrantLock`；它还依赖 Java 23 对 JVM TI `GetObjectMonitorUsage` 的改动，并移除了 `jdk.tracePinnedThreads`，改用增强后的 `jdk.VirtualThreadPinned` JFR 事件。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q12",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`volatile` 保证什么，不保证什么？",
+    "answer": "保证两件事：对同一 `volatile` 变量的写 happens-before 后续的读，因此写的结果对后续读可见；`volatile` 读写具有顺序一致性语义，不能被重排。它**不保证**复合操作的原子性（`count++` 仍然是读-改-写三步）、不保证多个 `volatile` 变量之间的原子性、也不保证依赖之前写入的普通变量一定可见（除非那条路径上有边）。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`volatile` 变量能用于 `long` / `double` 的原子性吗？——能，声明为 `volatile` 的 64 位基本类型保证按位原子（对应 Q3）。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q13",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "有了 `volatile` 为什么还需要锁？",
+    "answer": "两者提供的保证不同。`volatile` 只给单个变量的可见性与有序性，不给互斥；锁提供互斥与「临界区内所有写入都受保护」的语义。用锁保护一个对象时，临界区内对**任何**变量的写入都对后续获取同一锁的线程可见，而 `volatile` 只对它自己那一个变量生效。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "锁的内存语义由什么保证？——`Lock` 接口的 javadoc 规定所有 `Lock` 实现必须强制执行与内置监视器锁相同的内存同步语义。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q14",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "双重检查锁定为什么必须给引用加 `volatile`？",
+    "answer": "因为 `new` 一个对象至少包含「分配内存、初始化构造器、把引用赋给字段」这几步，没有 happens-before 边时这些步骤可以被重排，其它线程可能读到「非 null 但构造尚未完成」的引用。`volatile` 提供了「写入引用 → 后续读到该引用」这条边，从而保证读到引用时构造已经完成。只靠 `synchronized` 是不够的，因为第一次判空在锁外。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "单例还有别的写法吗？——用静态初始化器（类初始化过程本身是线程安全的）、用枚举、或者用 `final` 字段加安全发布（见下一章），都可以避开 DCL 的双重检查。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q15",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`final` 字段提供了什么保证？什么情况下保证会失效？",
+    "answer": "规范 §17.5 规定，对象「完全初始化」= 构造器结束；在此之后才能看到该对象引用的线程，保证能看到 `final` 字段的正确初始化值。实现上在构造器退出（正常或异常）时发生 freeze 动作。保证失效的典型情况是 **this 逃逸**——构造器结束前把被构造对象的引用写到了其它线程可见的位置，此时其它线程可能在 freeze 之前就拿到引用。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "构造器委托时会怎样？——若一个构造器调用另一个构造器、由后者设置 `final` 字段，freeze 发生在被调用构造器的末尾。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q16",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "常见的「安全发布」有哪几种形式？",
+    "answer": "都依赖一条 happens-before 边：把引用写入 `volatile` 字段；在监视器锁保护下写入引用；通过 `Thread.start()` 传递（启动前的写入对新线程可见）；通过 `Thread.join()` 传递（线程结束前的写入对 `join()` 返回后的代码可见）；把字段声明为 `final` 且构造器不泄漏 `this`。缺少任何一条边时，读方可能看到构造中的对象。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "「把对象放进 `ConcurrentHashMap` 就安全了吗」？——`ConcurrentHashMap` 自身的写有 happens-before 保证，但对象**构造完成**这件事仍取决于构造过程本身是否有边；如果构造器里泄漏了 `this`，放进并发容器并不能补救。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q17",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "record 的组件字段在并发上有什么优势？",
+    "answer": "规范规定 record 类隐式 `final`，组件对应隐式声明的 `private` 字段与 `public` 访问器，且组件字段是 `private`、`final`、非 `static`——因此适用 §17.5 的 `final` 字段初始化安全保证。配合「构造器不泄漏 `this`」，record 是天然适合跨线程传递的值载体。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "反射能改 record 的组件字段吗？——不能。`sun.misc.Unsafe` 的 `objectFieldOffset` 对 record class 直接抛 `UnsupportedOperationException`；规范里 §17.5.3 定义了反射修改 `final` 字段时的 final-field-safe context，但它不覆盖 record 的不可变语义。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q18",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "CAS 的语义是什么？为什么会有 ABA 问题？",
+    "answer": "一次 CAS 等价于「一次 volatile 读 + 一次 volatile 写」的原子条件更新：在硬件上 x86 用 `cmpxchg`、arm 用 LL/SC。ABA 指的是值从 A 变成 B 又变回 A，CAS 只比较当前值，无法感知中间发生过变化，可能错误地认为「没人动过」。JDK 提供 `AtomicStampedReference`（引用 + `int` 版本号）与 `AtomicMarkableReference`（引用 + `boolean` 标记）来携带额外信息；这两个类的 javadoc 里并没有使用「ABA」这个术语。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "什么时候必须用带版本号的原子引用？——当「值相同但语义已变」会造成错误结果时，例如无锁栈的节点复用、缓存条目被替换后又回到同一个值。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q19",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`VarHandle` 的访问模式有哪些？字段声明为 `volatile` 后用 Plain 模式访问会怎样？",
+    "answer": "`VarHandle`（Since 9）把访问分成五类：read、write、atomic update、numeric atomic update、bitwise atomic update，`VarHandle.AccessMode` 共 31 个枚举常量。内存序由弱到强是 Plain（仅保证引用与 ≤32 位基本类型按位原子）< Opaque（按位原子且对同一变量相干有序）< Release/Acquire（追加因果序）< Volatile（全序）。关键规则是：「Access modes will override any memory ordering effects specified at the declaration site of a variable」——字段声明为 `volatile`，用 Plain 模式的 `get` 访问就按 Plain 处理，声明处的内存序**不生效**。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`VarHandle` 还有什么能力？——提供 `fullFence` / `acquireFence` / `releaseFence` / `loadLoadFence` / `storeStoreFence` 五个栅栏方法；对只读（`final` 字段）的 VarHandle 做写或原子更新会抛 `UnsupportedOperationException`；`hasInvokeExactBehavior()` 自 JDK 16 起可用。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q20",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`AtomicInteger` 的 API 演进说明了什么？`weakCompareAndSet(int, int)` 为什么被废弃？",
+    "answer": "`AtomicInteger` Since 1.5 出现，`lazySet` Since 1.6，`getAndUpdate` / `updateAndGet` / `getAndAccumulate` / `accumulateAndGet` Since 1.8，Since 9 新增 `getPlain` / `setPlain` / `getOpaque` / `setOpaque` / `getAcquire` / `setRelease` / `compareAndExchange(+Acquire/Release)` / `weakCompareAndSetPlain|Volatile|Acquire|Release`。旧的三参数重载 `weakCompareAndSet(int, int)` 被标为 `@Deprecated(since=\"9\")`，官方理由是「plain memory effects but the method name implies volatile memory effects」——方法名暗示了 volatile 语义，实现却只有 plain 语义。类文档要求读者去看 `VarHandle` 规范了解各种原子访问的属性。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`AtomicIntegerFieldUpdater` 的保证一样强吗？——更弱。它的 javadoc 明示其 `compareAndSet` 只对**同一个 updater** 的 `compareAndSet` / `set` 保证原子性，且只能作用于指定类的 `volatile int` 字段。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q21",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`LongAdder` 为什么快？`sum()` 能当精确值用吗？",
+    "answer": "`LongAdder`（Since 1.8）用多个变量共同维护一个和，发生竞争时变量集合会动态增长以降低竞争，javadoc 的取舍是「高竞争下预期吞吐显著更高，代价是更高的空间消耗」。`Striped64` 的实现细节是：无竞争时全部更新 `base`；首次竞争（`base` CAS 失败）时表初始化为 2，之后翻倍直到不少于 CPU 数；表大小保持 2 的幂，索引用每线程哈希；`Cell` 用 `@Contended` 填充避免相邻 Cell 共享缓存行；`cellsBusy` 是自旋锁。`sum()` **不是原子快照**，`reset()` 是「intrinsically racy」，都不能当精确值用。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "计数场景该选 `AtomicLong` 还是 `LongAdder`？——取决于是否需要精确读数：需要精确值时用 `AtomicLong`；只需要最终近似统计、且写多读少、竞争激烈时用 `LongAdder`。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q22",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Unsafe` 现在是什么状态？原子类还在用吗？",
+    "answer": "有两个类。`jdk.internal.misc.Unsafe`（JDK 25）提供 `compareAndSetInt` / `compareAndExchangeInt(+Acquire/Release)` / `weakCompareAndSetIntPlain|Acquire|Release` / `getAndAddInt` 等，方法名里已没有 `compareAndSwapXxx`。`sun.misc.Unsafe`（`jdk.unsupported` 模块）保留 `compareAndSwapObject/Int/Long`，但全部标为 `@Deprecated(since=\"23\", forRemoval=true)`，内存访问由系统属性 `sun.misc.unsafe.memory.access`（`allow` / `warn` / `debug` / `deny`）控制，`objectFieldOffset(Field)` 等自 18 起废弃。原子类方面，JDK 25 的 `AtomicInteger` / `AtomicLong` **仍在用** `jdk.internal.misc.Unsafe`，源码注释写着「This class intended to be implemented using VarHandles, but there are unresolved cyclic startup dependencies.」；`AtomicReference` 与 `Striped64` 则已改用 `VarHandle`。所以这一族类在 JDK 25 是混合实现。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "这说明什么？——「原子类全部基于 VarHandle」是常见但不准确的说法；回答时应说明版本差异。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q23",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "AQS 提供了什么？子类要实现什么？",
+    "answer": "三样东西。一个状态字段 `private volatile int state`（访问器 `getState` / `setState` / `compareAndSetState` 是 `protected final`）；一个等待队列，字段是 `volatile Node head` 与 `volatile Node tail`，`Node` 是 `abstract static class`，有 `prev` / `next` / `waiter` / `status` 四个字段，状态位为 `WAITING = 1`、`CANCELLED = 0x80000000`、`COND = 2`，具体子类是 `ExclusiveNode` / `SharedNode` / `ConditionNode`；一组模板方法 `tryAcquire` / `tryRelease` / `tryAcquireShared` / `tryReleaseShared` / `isHeldExclusively`，默认实现都抛 `UnsupportedOperationException`，其余方法都是 `final`。源码注释说明队列是 CLH 队列的变体，用显式的 `prev` / `next` 链接加上 `status` 字段把自旋锁队列改造成阻塞同步器的队列。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "子类需要自己写队列逻辑吗？——不需要。子类只实现 `try*` 模板方法并定义 `state` 的含义，入队、阻塞、唤醒都由 AQS 的 `final` 方法完成。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q24",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "独占模式与共享模式有什么区别？`tryAcquireShared` 的返回值怎么解读？",
+    "answer": "AQS 支持独占、共享或两者兼有，两种模式**共用同一条 FIFO 队列**。`tryAcquireShared` 的返回值有三种含义：负数表示获取失败；0 表示本次成功但后续的共享获取不会成功；正数表示成功且后续共享获取可能成功。独占模式用 `tryAcquire` / `tryRelease`，共享模式用 `tryAcquireShared` / `tryReleaseShared`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么共享模式需要「后续是否还能成功」这个信息？——因为共享模式允许多个线程同时通过，唤醒时需要判断是否继续向后传播。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q25",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Condition` 是怎么把等待线程转移回同步队列的？",
+    "answer": "AQS 内部类 `ConditionObject` 实现 `Condition` 与 `Serializable`，维护 `private transient ConditionNode firstWaiter` 与 `lastWaiter` 两条引用。唤醒时的转移逻辑在 `private void doSignal(ConditionNode first, boolean all)`，注释是「Removes and transfers one or all waiters to sync queue.」——核心是 `first.getAndUnsetStatus(COND)` 之后调用 `enqueue(first)` 把节点挂回同步队列。配套方法还有 `enableWait`、`canReacquire`、`unlinkCancelledWaiters`、`newConditionNode`，以及唤醒辅助 `signalNext` 与 `signalNextIfShared`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`await` 之前必须持锁吗？——必须。`Condition` 的 `await` / `signal` 在未持锁时抛 `IllegalMonitorStateException`；`ReentrantLock.newCondition()` 的 javadoc 还说明等待线程按 FIFO 顺序被唤醒。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q26",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "很多资料说 AQS 的节点状态是 `waitStatus` 加 `SIGNAL` / `CONDITION` / `PROPAGATE`，这还准确吗？",
+    "answer": "按当前源码已经**不准确**。在 `jdk-17+35`、`jdk-21+35`、`jdk-25+36` 的 AQS 源码里都找不到 `transferForSignal`、`transferAfterCancelledWait`、`Node.waitStatus`，也找不到 `SIGNAL` / `CONDITION` / `PROPAGATE` 常量，只有 `CANCELLED = 0x80000000`。现代 AQS 的节点状态是 `status` 字段加 `WAITING` / `COND` / `CANCELLED`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "这次重写是哪个版本落地的？——本次检索未能定位确切版本，回答时应说明「按当前源码如此，教材描述的是旧实现」。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q27",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Lock` 与 `synchronized` 的核心差别是什么？",
+    "answer": "`synchronized` 强制加解锁都发生在块结构里，块结束自动释放；`Lock` 没有块结构，因此**没有自动释放**，必须在 `finally` 里 `unlock()`。作为补偿，`Lock` 提供 `tryLock()`、`lockInterruptibly()`、`tryLock(long, TimeUnit)`。规范层面要求所有 `Lock` 实现强制执行与内置监视器锁相同的内存同步语义。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`tryLock()` 失败后该怎么处理？——`tryLock()` 立即返回，失败时不能进临界区；不要把它当成 `lock()` 的替代品，否则等于把「拿不到锁」当成正常路径。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q28",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ReentrantLock` 默认公平吗？`tryLock()` 会守公平吗？",
+    "answer": "默认**非公平**，`ReentrantLock()` 等价于 `ReentrantLock(false)`。公平性有代价：javadoc 写明多线程访问公平锁的程序整体吞吐可能更低（甚至低很多），换来的是获取锁的时间方差更小与无饥饿保证。`tryLock()` **不守公平**：即使构造时选了公平策略，`tryLock()` 只要锁可用就会立即获取，不管是否有其它线程在等待，javadoc 把这种行为称为 barging；而带超时的 `tryLock(long, TimeUnit)` 在公平锁下不会抢在等待线程之前获取。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "`tryLock(long, TimeUnit)` 期间被中断会怎样？——中断优先于超时与重入；`lockInterruptibly()` 同样「优先响应中断而不是正常或重入获取」。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q29",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ReentrantReadWriteLock` 支持锁降级吗？支持锁升级吗？",
+    "answer": "支持降级，不支持升级。javadoc 写明：写锁持有者可以获取读锁，反之不行——读锁持有者尝试获取写锁**永远不会成功**；重入允许通过「先拿写锁、再拿读锁、然后释放写锁」实现降级，而从读锁升级到写锁是不可能的。另外，读锁的 `newCondition()` 抛 `UnsupportedOperationException`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "默认公平吗？——默认非公平（Non-fair mode (default)）。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q30",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`StampedLock` 和前两种锁有什么本质不同？",
+    "answer": "`StampedLock`（Since 1.8）有三种模式：Writing、Reading、Optimistic Reading。乐观读用 `tryOptimisticRead()` 拿一个 stamp，用完 `validate(long)` 判断自拿到该 stamp 以来是否有写锁获取过——`validate` 返回 `true` 表示期间没有写锁。它的两条特殊约定是：**不可重入**，以及**没有所有权概念**——一个线程获取的锁可以在另一个线程释放或转换。它不直接实现 `Lock` / `ReadWriteLock`，而是通过 `asReadLock()` / `asWriteLock()` / `asReadWriteLock()` 提供视图（前两者的 `newCondition()` 抛 `UnsupportedOperationException`）；`isWriteLockStamp` / `isReadLockStamp` / `isLockStamp` / `isOptimisticReadStamp` 自 JDK 10 起可用。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "乐观读失败后怎么办？——`validate` 返回 `false` 说明数据可能已被修改，需要改用悲观读锁重新读取并重新校验。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q31",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Semaphore`、`CountDownLatch`、`CyclicBarrier`、`Phaser` 各自解决什么问题？",
+    "answer": "| 工具 | 定位 | 关键语义 |\n|---|---|---|\n| `Semaphore` | 计数信号量 | 维护一组许可，`acquire()` 在无许可时阻塞；`Semaphore(int permits)` 是非公平设置 |\n| `CountDownLatch` | 一次性倒计数门闩 | 让一个或多个线程等待其它线程完成一组操作；「This is a one-shot phenomenon」，计数到 0 后不可重置 |\n| `CyclicBarrier` | 可重用屏障 | 让一组线程互相等待到同一个屏障点；支持 `barrierAction` 与 `reset()` |\n| `Phaser` | 更灵活的屏障 | 支持动态注册参与者与 phase number |",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么会有两种屏障？——`CountDownLatch` 的等待方向是「等别人完成」（一次性），`CyclicBarrier` 是「等所有人到齐」（可重复）；`Phaser` 在后者基础上支持参与者动态增减。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q32",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ThreadPoolExecutor` 的构造参数有哪些？状态与线程数是怎么编码的？",
+    "answer": "七参数构造器：核心线程数、最大线程数、空闲存活时间与单位、任务队列、线程工厂、拒绝策略；参数非法（负数，或最大线程数小于核心线程数）抛 `IllegalArgumentException`；线程工厂缺省 `Executors.defaultThreadFactory()`，拒绝策略缺省 `AbortPolicy`。内部用 `ctl` 一个 `int` 同时编码状态与线程数：`COUNT_BITS = Integer.SIZE - 3`，状态常量是 `RUNNING = -1 << COUNT_BITS`、`SHUTDOWN = 0`、`STOP = 1`、`TIDYING = 2`、`TERMINATED = 3 << COUNT_BITS`，工作线程数上限是 2^29 − 1。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "状态怎么迁移？——`RUNNING` 经 `shutdown()` 到 `SHUTDOWN`、经 `shutdownNow()` 到 `STOP`；`SHUTDOWN` 队列清空且工作线程为 0 时到 `TIDYING`；`STOP` 工作线程为 0 时到 `TIDYING`；`TIDYING` 执行完 `terminated()` 钩子到 `TERMINATED`。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q33",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "队列选型如何影响线程池行为？",
+    "answer": "javadoc 给出三种策略。直接传递（`SynchronousQueue`）：任务不排队，提交时必须有线程接手，否则新建线程，配合很大的 `maximumPoolSize` 可避免排队。无界队列（如默认容量的 `LinkedBlockingQueue`）：核心线程忙时任务进队列，此时 `maximumPoolSize` **不起作用**，线程池最多创建 `corePoolSize` 个线程。有界队列（如 `ArrayBlockingQueue`）：队列满才创建超过核心数的线程直到 `maximumPoolSize`，队列长度与最大线程数之间需要权衡。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么「无界队列 + 固定线程数」容易出问题？——任务会在队列里无限堆积，内存持续增长直到 OOM，而且处理延迟随队列长度线性增长。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q34",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "四种内置拒绝策略分别做什么？",
+    "answer": "`AbortPolicy`（默认）抛 `RejectedExecutionException`；`CallerRunsPolicy` 由提交任务的线程直接执行（执行器已关闭时丢弃任务）；`DiscardPolicy` 静默丢弃；`DiscardOldestPolicy` 丢弃队列中最老的未处理任务后重试，javadoc 明确指出这种策略在实践中很少可取。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么 `DiscardOldestPolicy` 很少可取？——它会静默丢掉别人已经排队的任务，且丢弃发生在提交方不知情的情况下，任务语义可能不再成立。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q35",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`execute` 与 `submit` 有什么区别？`shutdown` 与 `shutdownNow` 有什么区别？",
+    "answer": "`execute(Runnable)` 直接执行任务；`submit` 提交可返回值的任务并返回 `Future`，任务被 `FutureTask` 包装，任务内部抛出的异常会被捕获进 `Future`，不会交给线程的未捕获异常处理器。`shutdown()` 让已提交的任务继续执行完、不再接受新任务；`shutdownNow()` 尝试停止正在执行的任务、不再启动等待中的任务并返回等待执行的任务列表，但 javadoc 提醒「There are no guarantees beyond best-effort attempts to stop processing actively executing tasks.」`awaitTermination` 阻塞直到任务全部完成、超时或当前线程被中断。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "线程池里的线程会响应中断吗？——只有 `shutdownNow` 与 `Future.cancel(true)` 这类显式路径会中断；`shutdown()` 不会中断正在执行的任务。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q36",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Executors` 的工厂方法各是什么参数组合？它们在生产中有什么问题？",
+    "answer": "源码里的参数组合是：`newFixedThreadPool(n)` = `(n, n, 0L, MILLISECONDS, new LinkedBlockingQueue<>())`；`newSingleThreadExecutor()` = `(1, 1, 0L, MILLISECONDS, LinkedBlockingQueue)` 并外包 `AutoShutdownDelegatedExecutorService`；`newCachedThreadPool()` = `(0, Integer.MAX_VALUE, 60L, SECONDS, SynchronousQueue)`；`newWorkStealingPool()` = `new ForkJoinPool(parallelism, defaultForkJoinWorkerThreadFactory, null, true)`；`newScheduledThreadPool()` = `new ScheduledThreadPoolExecutor(...)`；`newThreadPerTaskExecutor()` = `ThreadPerTaskExecutor.create(...)`；`newVirtualThreadPerTaskExecutor()` = `Thread.ofVirtual().factory()`。前两个用无界队列，后一个最大线程数是 `Integer.MAX_VALUE`。`defaultThreadFactory()` 创建非守护、`NORM_PRIORITY`、名字形如 `pool-N-thread-M` 的线程；`privilegedThreadFactory()` 自 JDK 17 起废弃。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "「`Executors` 不建议用于生产」是官方说法吗？——不是。`Executors` 的 javadoc 里没有这句话；问题只能从参数组合本身推出来（无界队列的堆积风险、几乎无上限的线程数），回答时说清依据即可。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q37",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ScheduledThreadPoolExecutor` 有哪几个容易踩的默认值？",
+    "answer": "核心线程数固定、队列无界，因此 `maximumPoolSize` 没有实际作用。三个开关的默认值：`setRemoveOnCancelPolicy` 默认 `false`（已取消的任务仍留在队列中），`ExecuteExistingDelayedTasksAfterShutdownPolicy` 默认 `true`，`ContinueExistingPeriodicTasksAfterShutdownPolicy` 默认 `false`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "取消的任务留在队列里会怎样？——`removeOnCancelPolicy` 为 `false` 时，已取消的延迟任务不会被立即移除，会一直占着队列直到到期，长期运行会积压内存。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q38",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`Future.cancel` 的语义是什么？`get()` 可能抛哪些异常？",
+    "answer": "`cancel(boolean mayInterruptIfRunning)` 尝试取消计算：任务已完成时返回 `false`；`mayInterruptIfRunning` 为 `true` 时应中断正在执行该任务的线程。`isDone()` 在正常完成、异常完成或取消后都为 `true`。`get()` 阻塞直到完成，可能抛 `InterruptedException`、`ExecutionException`、`CancellationException`。JDK 19 起新增 `resultNow()`、`exceptionNow()`、`state()` 三个不阻塞的方法。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "取消后 `get()` 会一直等吗？——不会，任务被取消后 `get()` 抛 `CancellationException`。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q39",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`CompletableFuture` 的默认执行器是什么？`get` 与 `join` 抛的异常一样吗？",
+    "answer": "不带 `async` 的依赖动作在完成该 `Future` 的线程中执行（已完成则在调用者线程执行）；带 `async` 的动作缺省用 `ForkJoinPool.commonPool()`，`defaultExecutor()` 返回的就是它。异常类型不同：`get()` 抛 `ExecutionException`，`join()` 与 `getNow()` 抛 `CompletionException`。`cancel` 的实现是 `completeExceptionally(new CancellationException())`——它**不会**中断底层任务。超时用 `orTimeout` / `completeOnTimeout`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么 `cancel` 不中断任务？——`CompletableFuture` 只是完成状态的一层封装，它不持有执行任务的线程引用，所以只能把完成状态改成异常完成。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q40",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ForkJoinPool.commonPool()` 能被关闭吗？默认并行度是多少？",
+    "answer": "不能。公共池是静态的、全局共享的，对它调用 `shutdown()` 不起作用。并行度默认等于可用处理器数，可用系统属性 `common.parallelism` 调整，但 javadoc 注明「Usage is discouraged」；`common.maximumSpares` 默认 256，运行线程数上限 32767。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "在公共池里跑阻塞任务有什么问题？——公共池的并行度按 CPU 数设置，阻塞会占住工作线程；阻塞任务应放到自定义池或用 `ForkJoinPool.ManagedBlocker`。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q41",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`BlockingQueue` 的四组行为分别是什么？为什么不接受 `null`？",
+    "answer": "同一组操作有四种行为——抛异常（`add` / `remove` / `element`）、返回特殊值（`offer` / `poll` / `peek`）、阻塞（`put` / `take`）、超时（`offer(e, time, unit)` / `poll(time, unit)`）。队列不允许 `null`，因为 `null` 被保留用作「操作失败」的哨兵值。`remainingCapacity()` 返回剩余容量；批量操作（`addAll`、`removeAll`、`retainAll`、`containsAll`）**不保证原子性**；接口没有 `close`，所以「生产结束」的信号通常用毒丸约定实现。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "为什么批量操作不保证原子性很重要？——在并发场景下用 `addAll` 往阻塞队列里塞一批数据，其它线程可能看到部分元素，不能把它当成「要么全进要么全不进」的原子操作。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q42",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "主要阻塞队列实现的容量特性是什么？",
+    "answer": "`ArrayBlockingQueue` 有界、构造时可指定公平性，公平策略通常降低吞吐；`LinkedBlockingQueue` 容量可选，不指定时是 `Integer.MAX_VALUE`（无界），javadoc 的对比是吞吐更高但可预测性更差；`SynchronousQueue` 零容量，`size()` 与 `remainingCapacity()` 都返回 0，只做直接交接，默认非公平；`PriorityBlockingQueue` 无界、按优先级出队。其余还有 `DelayQueue`、`LinkedBlockingDeque`、`LinkedTransferQueue`。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "怎么实现「有界且背压」的生产者-消费者？——用 `ArrayBlockingQueue` 或指定容量的 `LinkedBlockingQueue` 配合 `put` / `take`，让生产者在队列满时阻塞，而不是用 `offer` 丢弃。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q43",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`CopyOnWriteArrayList` 与 `ConcurrentLinkedQueue` 的迭代语义分别是什么？",
+    "answer": "`CopyOnWriteArrayList` 每次变更都复制出新数组，迭代器是**快照**——不抛 `ConcurrentModificationException`，也不反映创建之后的增删改，迭代器上的 `remove` / `set` / `add` 抛 `UnsupportedOperationException`；批量操作代价高。`ConcurrentLinkedQueue` 是无界非阻塞队列，`size()` 是 O(n) 遍历，批量操作同样不保证原子性。并发容器的迭代器都是**弱一致**的。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "写多的场景能用 `CopyOnWriteArrayList` 吗？——不能，每次修改都要复制整个数组，代价不可接受；它适合读远多于写的场景。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q44",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "虚拟线程有哪些由 JVM 决定的默认值？为什么不能池化？",
+    "answer": "调度器并行度由 `jdk.virtualThreadScheduler.parallelism` 控制，缺省等于可用处理器数；调度器线程池上限由 `jdk.virtualThreadScheduler.maxPoolSize` 控制，缺省 256。虚拟线程没有默认名字，创建时需要自己命名；固定是守护线程、优先级 `NORM_PRIORITY`。官方文档明确建议**不要池化**虚拟线程——创建成本很低，池化只会引入借还开销与生命周期管理；需要限流时用 `Semaphore` 控制并发数。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "虚拟线程适合做什么？——阻塞式 I/O 密集的任务；CPU 密集任务用虚拟线程没有收益，因为载体线程数等于 CPU 数。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q45",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "虚拟线程的 pinning 在不同版本上范围一样吗？怎么观测？",
+    "answer": "不一样。JDK 21 的文档列出两种：在 `synchronized` 块内阻塞，以及调用 native / foreign 函数时阻塞；JDK 25 的文档只剩 native / foreign 一种（JEP 491 之后）。观测手段是 JFR：`jdk.VirtualThreadStart` 与 `jdk.VirtualThreadEnd` 默认关闭，`jdk.VirtualThreadPinned` 默认开启且阈值 20 ms，`jdk.VirtualThreadSubmitFailed` 默认开启。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "还有别的排查入口吗？——`jcmd` 的 `Thread.vthread_scheduler` 与 `Thread.vthread_pollers` 可以看调度器状态；`jdk.tracePinnedThreads` 在 JEP 491 中已被移除。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q46",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`StructuredTaskScope` 的使用约束有哪些？",
+    "answer": "它是 `public sealed interface StructuredTaskScope<T, R> extends AutoCloseable`，Since 21，其中 `open()` / `open(Joiner, …)` / `fork` / `join` / `isCancelled` / `close` 等方法 Since 25，**整体仍是 preview API**。约束包括：默认使用未命名的虚拟线程、没有超时；`join` 只能调用一次；`fork` 之后不 `join` 就 `close` 抛 `IllegalStateException`；从错误线程调用抛 `WrongThreadException`。`Joiner` 的三个工厂方法是 `awaitAllSuccessfulOrThrow()`、`allSuccessfulOrThrow()`、`anySuccessfulResultOrThrow()`；`Subtask.State` 有 `UNAVAILABLE`、`SUCCESS`、`FAILED` 三态。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "JDK 25 里有 `throwIfFailed()` 吗？——没有，失败处理通过 `Joiner` 表达。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q47",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ScopedValue` 相比 `ThreadLocal` 解决了什么问题？",
+    "answer": "`ScopedValue` 是 `public final class ScopedValue<T>`，Since 25，已转正。它的 API Note 列出 `ThreadLocal` 的三个缺点——值可变、生命周期不受约束、继承开销——并给出替代：绑定通过 `ScopedValue.where(...).run(...)` / `.call(...)` 建立，只在作用域内可见；`get()` 在未绑定时抛 `NoSuchElementException`，另有 `orElse` / `orElseThrow` / `isBound`。相关默认值：`java.lang.ScopedValue.cacheSize` 默认 16，`jdk.preserveScopedValueCache` 默认 `true`。值只通过 `StructuredTaskScope` 继承给子任务，不随普通线程创建自动继承。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "它会替代 `ThreadLocal` 吗？——`ScopedValue` 适合「上下文在调用链上只读传递」的场景；需要可变状态或跨线程共享时仍要用 `ThreadLocal` 或并发容器。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q48",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "排查并发问题有哪些入口？",
+    "answer": "`jcmd` 提供 `Thread.print`（`-e` 扩展信息、`-l` 锁信息）与 `Thread.dump_to_file`（`-overwrite`、`-format`），以及虚拟线程的 `Thread.vthread_scheduler`、`Thread.vthread_pollers`；JFR 通过 `JFR.check` / `JFR.configure` / `JFR.dump` / `JFR.start` / `JFR.stop` / `JFR.view` 控制，`JFR.configure` 可设 `samplethreads=true`、`stackdepth=64`、`thread_buffer_size=8k`，`JFR.start` 常用 `default.jfc` 与 `profile.jfc`。`jstack` 是实验性工具，官方注明不受支持，排查时应优先用 `jcmd Thread.print`。`jfr metadata` 与 `jfr print --events` 用于离线分析，默认栈深度是 5。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "只看栈够吗？——不够。栈只能看到瞬时状态，等待分布、pinning、锁竞争时长需要 JFR 事件；`Thread.print -l` 能看到锁持有关系但看不到时间维度。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q49",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  },
+  {
+    "stem": "`ThreadMXBean` 能查虚拟线程的死锁吗？它的能力边界在哪？",
+    "answer": "不能。`ThreadMXBean` **不支持虚拟线程**——`getThreadInfo` 对虚拟线程返回 `null`，涉及虚拟线程的死锁环也查不出来。死锁检测有两个方法：`findMonitorDeadlockedThreads()` 只找监视器锁形成的环；`findDeadlockedThreads()`（Since 1.6）还会检查 ownable synchronizers，可能抛 `UnsupportedOperationException`。线程争用监控默认关闭，且 javadoc 明确说明这些接口「not for synchronization control」。",
+    "qtype": "qa",
+    "options": [],
+    "explanation": "既然 `findDeadlockedThreads` 更全，为什么还要 `findMonitorDeadlockedThreads`？——后者只依赖监视器锁，不需要 ownable synchronizers 支持，在实现不支持的平台上仍可用。",
+    "source": "后端/Java/Java并发/Java 并发核心机制（面试题）.md · Q50",
+    "tags": [
+      "Java",
+      "面试",
+      "后端",
+      "并发"
+    ],
+    "difficulty": 4,
+    "category": "后端::Java::Java并发::并发核心机制",
+    "bank": "Java 面试",
+    "status": "pending"
+  }
+]
