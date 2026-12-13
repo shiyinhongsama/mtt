@@ -77,6 +77,29 @@ def test_ask_follow_up_keeps_history(client, auth, active_question, monkeypatch)
     assert len(r.json()["history"]) == 4
 
 
+def test_follow_up_uses_latest_user_message_not_previous_answer(client, auth, active_question, monkeypatch):
+    from mtt.explain import service
+    captured = {}
+    def fake_call(messages):
+        captured["messages"] = messages
+        return "新的回答"
+    monkeypatch.setattr(service, "call_llm", fake_call)
+    history = [
+        {"role": "user", "content": "上一道题的答案是什么？"},
+        {"role": "assistant", "content": "上一轮 AI 答案"},
+        {"role": "user", "content": "常量折叠是什么？"},
+    ]
+    response = client.post("/api/v1/explain/ask", headers=auth, json={
+        "question_id": active_question.id,
+        "history": history,
+        "mode": "chat",
+    })
+
+    assert response.status_code == 200
+    assert captured["messages"][-1]["content"] == "常量折叠是什么？"
+    assert captured["messages"][-1]["content"] != "上一轮 AI 答案"
+    assert any(message["content"] == "上一轮 AI 答案" for message in captured["messages"][:-1])
+
 def test_ask_variant_mode(client, auth, active_question, monkeypatch):
     """R-explain-03：再出同类题 → 结构化变式。"""
     variant = {"stem": "变式题面", "options": None,

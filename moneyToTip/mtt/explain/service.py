@@ -75,10 +75,13 @@ def ask(q: Question, given: str, history: list[dict], mode: str) -> dict:
     if not turns:
         user_msg = f"请讲解这道题（先点评我的作答，再讲清正确逻辑）：\n{context}"
     else:
-        user_msg = turns[-1]["content"]
+        latest_user = next((message for message in reversed(turns)
+                            if message.get("role") == "user" and message.get("content")), None)
+        user_msg = latest_user["content"] if latest_user else f"请讲解这道题：\n{context}"
+    previous_turns = turns[:-1] if turns and turns[-1] is latest_user else turns
     messages = [{"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": context}]
-    messages += turns[:-1] if turns else []
+    messages += previous_turns
     if turns:
         messages.append({"role": "user", "content": user_msg})
     reply = call_llm(messages)
