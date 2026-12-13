@@ -1,9 +1,11 @@
 /** Agent API 客户端：REST 复用管理端 api()；SSE 用 fetch 流手动解析（EventSource 不能带 Authorization 头）。 */
 
-import { api, getToken } from "../api";
+import { api, AuthError, clearToken, getToken } from "../api";
 import type {
   AgentApproval,
   AgentArtifact,
+  AgentCandidate,
+  AgentDocument,
   AgentMessage,
   AgentRun,
   AgentSession,
@@ -14,6 +16,37 @@ import type {
 } from "./types";
 
 export const agentApi = {
+  uploadDocument: async (file: File, title = ""): Promise<AgentDocument> => {
+    const form = new FormData();
+    form.append("file", file);
+    if (title) form.append("title", title);
+    const response = await fetch("/api/v1/agent/documents", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${getToken()}` },
+      body: form,
+    });
+    if (response.status === 401) {
+      clearToken();
+      window.dispatchEvent(new Event("mttc:expired"));
+      throw new AuthError("登录已失效，请重新登录");
+    }
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detail = body.detail;
+      throw new Error(typeof detail === "string" ? detail : detail?.message ?? "上传失败");
+    }
+    return body as AgentDocument;
+  },
+  listDocuments: () => api<AgentDocument[]>("/agent/documents"),
+  generateDocument: (id: number, body: { count: number; bank_id: number | null }) =>
+    api<{ run: AgentRun; document: AgentDocument }>(`/agent/documents/${id}/generate`, { method: "POST", body }),
+  listCandidates: (runId?: number) => api<AgentCandidate[]>(`/agent/candidates${runId ? `?run_id=${runId}` : ""}`),
+  editCandidate: (id: number, body: Record<string, unknown>) =>
+    api<AgentCandidate>(`/agent/candidates/${id}`, { method: "PATCH", body }),
+  acceptCandidate: (id: number) =>
+    api<{ candidate: AgentCandidate; question: { id: number; status: string } }>(`/agent/candidates/${id}/accept`, { method: "POST" }),
+  rejectCandidate: (id: number) =>
+    api<AgentCandidate>(`/agent/candidates/${id}/reject`, { method: "POST" }),
   listSessions: (includeArchived = false) =>
     api<AgentSession[]>(`/agent/sessions?include_archived=${includeArchived}`),
   createSession: (body: { title?: string; mode?: SessionMode; bank_id?: number | null }) =>

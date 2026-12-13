@@ -15,7 +15,7 @@ from sqlalchemy import create_engine, inspect
 
 AGENT_TABLES = {"agentsession", "agentmessage", "agentrun", "agentstep", "agentapproval", "agentartifact",
                "agentevent"}
-HEAD = "0007_plan_scopes"
+HEAD = "0008_agent_documents"
 
 
 def _config(db: Path) -> Config:

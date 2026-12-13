@@ -1,11 +1,12 @@
 import {
   App as AntdApp, Button, Drawer, Empty, Grid, Input, List, Modal, Popconfirm, Select, Space, Spin, Tag, Typography,
 } from "antd";
-import { MenuOutlined, PlusOutlined, SendOutlined, StopOutlined } from "@ant-design/icons";
+import { MenuOutlined, PlusOutlined, SendOutlined, StopOutlined, UploadOutlined } from "@ant-design/icons";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Md from "../components/Md";
 import { agentApi, newClientMessageId } from "../agent/api";
+import DocumentGenerateModal from "./DocumentGenerateModal";
 import type { RunEvent } from "../agent/api";
 import { useRunEvents } from "../agent/useRunEvents";
 import ApprovalCard from "../agent/components/ApprovalCard";
@@ -17,6 +18,7 @@ const ACTIVE_STATUSES = new Set(["queued", "running", "waiting_approval"]);
 
 export default function AgentChatPage() {
   const { message } = AntdApp.useApp();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const sessionId = Number(params.get("session")) || null;
 
@@ -37,6 +39,7 @@ export default function AgentChatPage() {
   const [mode, setMode] = useState<SessionMode>("manage");
   const [sending, setSending] = useState(false);
   const [retryDraft, setRetryDraft] = useState("");
+  const [generateOpen, setGenerateOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<AgentSession | null>(null);
   const [renameValue, setRenameValue] = useState("");
 
@@ -310,8 +313,11 @@ export default function AgentChatPage() {
 
         <div className={styles.composer}>
           <div className={styles.composerToolbar}>
-            <Select value={mode} onChange={setMode} className={styles.modeSelect}
-              options={Object.entries(MODE_LABELS).map(([value, label]) => ({ value, label }))} />
+            <div className={styles.modeActions}>
+              <Select value={mode} onChange={setMode} className={styles.modeSelect}
+                options={Object.entries(MODE_LABELS).map(([value, label]) => ({ value, label }))} />
+              <Button icon={<UploadOutlined />} onClick={() => setGenerateOpen(true)}>文档出题</Button>
+            </div>
             <span className={styles.composerHint}>Enter 发送 · Shift+Enter 换行</span>
           </div>
           <div className={styles.composerInput}>
@@ -334,6 +340,8 @@ export default function AgentChatPage() {
         className={styles.sessionDrawer}>
         {sessionList}
       </Drawer>
+      <DocumentGenerateModal open={generateOpen} onClose={() => setGenerateOpen(false)}
+        onStarted={(run) => { setGenerateOpen(false); navigate(`/agent/tasks?task=${run.id}`); }} />
       <Modal title="重命名会话" open={renameTarget !== null} onOk={rename}
         onCancel={() => setRenameTarget(null)} okText="保存" cancelText="取消">
         <Input value={renameValue} onChange={(e) => setRenameValue(e.target.value)}

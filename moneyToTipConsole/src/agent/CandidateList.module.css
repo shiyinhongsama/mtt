@@ -1,0 +1,19 @@
+.section { margin: 20px 0; }
+.heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.heading h5 { margin: 0; }
+.list { display: grid; gap: 12px; }
+.card { border: 1px solid var(--console-line); border-radius: 14px; }
+.cardHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.stem { display: block; margin-bottom: 8px; font-size: 15px; line-height: 1.6; }
+.answer { margin-bottom: 6px; line-height: 1.65; }
+.explanation { margin-bottom: 6px; color: var(--console-muted); font-size: 13px; line-height: 1.65; }
+.source { display: block; margin-bottom: 8px; font-size: 11px; line-height: 1.55; }
+.warning { margin: 8px 0; padding: 6px 10px; }
+.evidence { margin: 8px 0; color: var(--console-muted); font-size: 12px; }
+.evidence summary { min-height: 30px; cursor: pointer; color: var(--console-accent); }
+.evidence p { margin: 6px 0 0; padding: 10px; border-radius: 10px; background: var(--console-surface-muted); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.actions button { min-height: 36px; }
+.questionLink { color: var(--console-success); font-size: 13px; }
+.formGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 480px) { .heading { align-items: flex-start; flex-direction: column; } .actions button { min-height: 44px; } }

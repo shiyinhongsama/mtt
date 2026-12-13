@@ -1,0 +1,13 @@
+.intro { font-size: 13px; line-height: 1.75; }
+.upload { margin-bottom: 12px; border-radius: 14px; background: var(--console-surface-muted); }
+.uploadIcon { margin: 14px 0 8px; color: var(--console-accent); font-size: 28px; }
+.uploadText { margin-bottom: 4px; color: var(--console-ink); font-weight: 600; }
+.uploadHint { margin-bottom: 14px; color: var(--console-muted); font-size: 12px; }
+.fileName { display: block; margin: 4px 0 16px; color: var(--console-accent-dark); font-size: 12px; }
+.formRow { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; margin: 16px 0; }
+.countItem :global(.ant-input-number) { width: 100%; }
+.bankItem :global(.ant-select) { width: 100%; }
+.error { margin-top: 14px; }
+.actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.actions button { min-height: 42px; }
+@media (max-width: 480px) { .formRow { grid-template-columns: 1fr; gap: 4px; } }

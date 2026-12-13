@@ -105,6 +105,44 @@ export interface AgentArtifact {
   created_at: string;
 }
 
+export interface AgentDocument {
+  id: number;
+  title: string;
+  mime: string;
+  raw_artifact_id: number;
+  current_version_id: number;
+  status: "ready" | "needs_ocr" | "failed" | "queued";
+  block_count: number;
+  quality_report: { pages?: number; empty_or_image_pages?: number[]; needs_ocr?: boolean };
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AgentCandidate {
+  id: number;
+  run_id: number;
+  document_version_id: number;
+  block_id: number;
+  bank_id: number | null;
+  question: {
+    stem: string;
+    answer: string;
+    qtype: "choice" | "blank" | "judge" | "qa" | "scenario";
+    options: string[];
+    explanation: string;
+    source: string;
+    tags: string[];
+    difficulty: number;
+  };
+  evidence_quote: string;
+  locator: { page?: number; line_start?: number; line_end?: number; heading_path?: string[]; block_id?: number; paragraph?: number; table?: number; row?: number };
+  duplicate_reason: string;
+  status: "draft" | "needs_fix" | "rejected" | "accepted";
+  accepted_question_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface AgentStep {
   id: number;
   seq: number;

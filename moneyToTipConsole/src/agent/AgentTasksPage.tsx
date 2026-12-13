@@ -5,6 +5,7 @@ import { ReloadOutlined } from "@ant-design/icons";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { agentApi } from "../agent/api";
+import CandidateList from "./CandidateList";
 import { MODE_LABELS, RUN_STATUS_COLORS, RUN_STATUS_LABELS, TOOL_LABELS } from "../agent/types";
 import type { AgentRun, RunStatus, RunTimeline } from "../agent/types";
 import styles from "./AgentTasksPage.module.css";
@@ -163,6 +164,9 @@ export default function AgentTasksPage() {
                     } },
                   ]} />
               </>
+            )}
+            {timeline.run.mode === "generate" && (
+              <CandidateList runId={timeline.run.id} onChanged={() => { void loadTimeline(timeline.run.id); }} />
             )}
             <Typography.Title level={5}>步骤</Typography.Title>
             <Table

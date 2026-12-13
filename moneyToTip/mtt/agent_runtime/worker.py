@@ -19,7 +19,7 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
-from mtt.agent_runtime import approvals, events, runs, service, steps
+from mtt.agent_runtime import approvals, events, generation, runs, service, steps
 from mtt.agent_runtime.checkpoint import build_checkpointer, thread_id_for
 from mtt.agent_runtime.graph import STOP_REASONS, GraphState, ToolContext, build_graph
 from mtt.agent_runtime.models import AgentMessage, AgentRun
@@ -248,7 +248,12 @@ class AgentWorker:
             existing = self._existing_reply(session, run)
             if existing is not None:
                 # 上次崩溃在“回复已写、状态未改”之间：不再花模型调用，直接收尾
-                return self._finalize(session, run, "succeeded", result={"message_id": existing.id})
+                result = {"message_id": existing.id}
+                if run.mode == "generate":
+                    saved = json.loads(run.result or "{}")
+                    result.update({"candidates": saved.get("candidates", []),
+                                   "report": saved.get("report", {})})
+                return self._finalize(session, run, "succeeded", result=result)
             resume = self._resume(session, run)
             if resume and resume[0] == "waiting":
                 events.record_event(session, run_id, "run.status", {"status": "waiting_approval", "resumed": True})
@@ -257,12 +262,18 @@ class AgentWorker:
             events.record_event(session, run_id, "run.status", {"status": "running", "worker": self.worker_id})
             state = self._initial_state(session, run, carry=carry, side_effects=effects, intent=intent)
             owner_id, deadline_at, max_steps = run.owner_id, run.deadline_at, run.max_steps
+            mode = run.mode
             session.commit()
 
-        context = ToolContext(session_factory=lambda: Session(self.engine), owner_id=owner_id, run_id=run_id,
-                              worker_id=self.worker_id, max_steps=max_steps, deadline_at=deadline_at)
-        graph = build_graph(self.gateway, checkpointer=self.checkpointer, tool_context=context)
-        outcome = graph.invoke(state, {"configurable": {"thread_id": thread_id_for(run_id)}})
+        if mode == "generate":
+            with Session(self.engine) as session:
+                run = session.get(AgentRun, run_id)
+                outcome = generation.generate_candidates(session, run, self.gateway)
+        else:
+            context = ToolContext(session_factory=lambda: Session(self.engine), owner_id=owner_id, run_id=run_id,
+                                  worker_id=self.worker_id, max_steps=max_steps, deadline_at=deadline_at)
+            graph = build_graph(self.gateway, checkpointer=self.checkpointer, tool_context=context)
+            outcome = graph.invoke(state, {"configurable": {"thread_id": thread_id_for(run_id)}})
 
         with Session(self.engine) as session:
             run = session.get(AgentRun, run_id)
@@ -328,7 +339,8 @@ class AgentWorker:
     def _result(outcome: dict, message_id: int | None) -> dict:
         return {"message_id": message_id, "intent": outcome.get("intent", ""),
                 "route_error": outcome.get("route_error", ""), "side_effects": outcome.get("side_effects", []),
-                "artifacts": outcome.get("artifacts", []), "stop_reason": outcome.get("stop_reason", "")}
+                "artifacts": outcome.get("artifacts", []), "stop_reason": outcome.get("stop_reason", ""),
+                "candidates": outcome.get("candidates", []), "report": outcome.get("report", {})}
 
     def _finalize(self, session: Session, run: AgentRun, status: str, *, reason: str | None = None,
                   usage: dict | None = None, result: dict | None = None) -> AgentRun:

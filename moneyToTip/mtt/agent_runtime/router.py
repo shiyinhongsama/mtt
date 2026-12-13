@@ -8,12 +8,12 @@ import re
 import time
 from collections.abc import Iterator
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, UploadFile, File
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, UploadFile, File, Form
 from fastapi.responses import JSONResponse, Response, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
-from mtt.agent_runtime import approvals, artifacts, events, runs, service
+from mtt.agent_runtime import approvals, artifacts, documents, events, generation, runs, service
 from mtt.agent_runtime.approvals import ApprovalError
 from mtt.agent_runtime.artifacts import ArtifactError, MAX_UPLOAD_BYTES
 from mtt.agent_runtime.graph import Intent
@@ -50,6 +50,15 @@ def install_exception_handlers(app) -> None:
     async def _artifact_error(_request, exc: ArtifactError) -> JSONResponse:
         status = {"not_found": 404, "artifact_missing": 410, "artifact_corrupted": 410}.get(exc.code, 400)
         return JSONResponse(status_code=status, content={"detail": {"code": exc.code, "message": exc.message}})
+
+    @app.exception_handler(documents.DocumentError)
+    async def _document_error(_request, exc: documents.DocumentError) -> JSONResponse:
+        status = 404 if exc.code == "not_found" else 422
+        return JSONResponse(status_code=status, content={"detail": {"code": exc.code, "message": exc.message}})
+
+    @app.exception_handler(ModelError)
+    async def _model_error(_request, exc: ModelError) -> JSONResponse:
+        return JSONResponse(status_code=400, content={"detail": {"code": exc.code, "message": exc.message}})
 
 
 class SessionCreate(BaseModel):
@@ -242,6 +251,101 @@ def model_test(user: User = Depends(get_current_user)) -> dict:
         report["tools"] = {"ok": False, "error": str(exc)}
     report["ok"] = bool(report["ping"].get("ok")) and report["structured"]["ok"] and report["tools"]["ok"]
     return report
+
+
+# ---------- Documents & generated candidates ----------
+
+@router.post("/documents", status_code=201)
+async def upload_document(file: UploadFile = File(...), title: str = Form(""),
+                          user: User = Depends(get_current_user),
+                          session: Session = Depends(get_session)) -> dict:
+    """上传并解析 Markdown/TXT/PDF/DOCX，返回可出题的文档版本与质量报告。"""
+    filename = file.filename or "document"
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not content:
+        raise HTTPException(422, "文件不能为空")
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "文件不能超过 5MB")
+    artifact = artifacts.store(session, user.id, type="document_raw", filename=filename,
+                               content=content, mime=file.content_type or "application/octet-stream")
+    document, _version = documents.create_document(session, user.id, artifact,
+                                                   title=title.strip() or filename)
+    return documents.document_out(session, document)
+
+
+@router.get("/documents")
+def list_documents(user: User = Depends(get_current_user),
+                   session: Session = Depends(get_session)) -> list[dict]:
+    return documents.list_documents(session, user.id)
+
+
+@router.get("/documents/{document_id}")
+def read_document(document_id: int, user: User = Depends(get_current_user),
+                  session: Session = Depends(get_session)) -> dict:
+    return documents.document_out(session, documents.owned_document(session, user.id, document_id))
+
+
+@router.get("/documents/{document_id}/blocks")
+def read_document_blocks(document_id: int, user: User = Depends(get_current_user),
+                         session: Session = Depends(get_session)) -> list[dict]:
+    document = documents.owned_document(session, user.id, document_id)
+    if not document.current_version_id:
+        raise HTTPException(422, "文档还没有可用的解析版本")
+    return documents.list_blocks(session, user.id, document.current_version_id)
+
+
+class GenerateRequest(BaseModel):
+    count: int = Field(default=10, ge=1, le=20)
+    bank_id: int | None = None
+
+
+@router.post("/documents/{document_id}/generate", status_code=201)
+def generate_document_questions(document_id: int, payload: GenerateRequest,
+                                user: User = Depends(get_current_user),
+                                session: Session = Depends(get_session)) -> dict:
+    """创建文档出题 Run；由独立 worker 生成候选，不直接写 active 题。"""
+    document = documents.owned_document(session, user.id, document_id)
+    version = documents.owned_version(session, user.id, document.current_version_id)
+    if version.status != "ready":
+        raise HTTPException(422, "文档没有可提取文本，请先 OCR 或上传文本型文档")
+    agent_session = service.create_session(
+        session, user.id, title=f"文档出题 · {document.title}", mode="generate", bank_id=payload.bank_id)
+    message, run, _created = service.post_message(
+        session, user.id, agent_session.id, client_message_id=f"document-{document.id}-generate",
+        parts=[{"type": "text", "text": f"根据文档《{document.title}》生成 {payload.count} 道面试题"}],
+        mode="generate")
+    run.intent = "generate_questions"
+    run.result = json.dumps({"document_version_id": version.id, "count": payload.count,
+                             "bank_id": payload.bank_id}, ensure_ascii=False)
+    session.add(run)
+    session.commit()
+    return {"run": run_out(run), "document": documents.document_out(session, document)}
+
+
+@router.get("/candidates")
+def list_generated_candidates(run_id: int | None = None, status: str | None = None,
+                              user: User = Depends(get_current_user),
+                              session: Session = Depends(get_session)) -> list[dict]:
+    return generation.list_candidates(session, user.id, run_id=run_id, status=status)
+
+
+@router.patch("/candidates/{candidate_id}")
+def edit_generated_candidate(candidate_id: int, payload: dict,
+                             user: User = Depends(get_current_user),
+                             session: Session = Depends(get_session)) -> dict:
+    return generation.edit_candidate(session, user.id, candidate_id, payload)
+
+
+@router.post("/candidates/{candidate_id}/accept")
+def accept_generated_candidate(candidate_id: int, user: User = Depends(get_current_user),
+                               session: Session = Depends(get_session)) -> dict:
+    return generation.accept_candidate(session, user.id, candidate_id)
+
+
+@router.post("/candidates/{candidate_id}/reject")
+def reject_generated_candidate(candidate_id: int, user: User = Depends(get_current_user),
+                               session: Session = Depends(get_session)) -> dict:
+    return generation.reject_candidate(session, user.id, candidate_id)
 
 
 # ---------- Approvals ----------

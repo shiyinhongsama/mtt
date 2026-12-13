@@ -316,6 +316,29 @@ def import_data(session: Session, owner_id: int, payload: dict) -> dict:
 
 def clear_business_data(session: Session, owner_id: int) -> None:
     """按外键依赖清理业务数据；调用方决定事务边界。"""
+    from mtt.agent_runtime.documents_models import (
+        AgentDocument,
+        AgentDocumentBlock,
+        AgentDocumentVersion,
+        AgentGenerationCandidate,
+    )
+
+    document_ids = list(session.exec(
+        select(AgentDocument.id).where(AgentDocument.owner_id == owner_id)).all())
+    for candidate in _owned(session, AgentGenerationCandidate, owner_id, "owner_id"):
+        session.delete(candidate)
+    version_ids = list(session.exec(
+        select(AgentDocumentVersion.id).where(
+            AgentDocumentVersion.document_id.in_(document_ids))).all())
+    for block in session.exec(select(AgentDocumentBlock).where(
+            AgentDocumentBlock.document_version_id.in_(version_ids))).all():
+        session.delete(block)
+    for version in session.exec(select(AgentDocumentVersion).where(
+            AgentDocumentVersion.document_id.in_(document_ids))).all():
+        session.delete(version)
+    for document in _owned(session, AgentDocument, owner_id, "owner_id"):
+        session.delete(document)
+
     models = (
         (ReviewLog, "user_id"),
         (QuestionState, "user_id"),

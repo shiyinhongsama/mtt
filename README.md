@@ -365,6 +365,8 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 
 **2026-12-08 标签筛选与多范围学习计划**：App 题库支持多标签精确过滤；学习计划可按多个题库、多个分类（含后代）或多个标签（OR）创建，今日进度、到期队列、提交校验和旧 `bank_id` 请求统一兼容。新增 `0007_plan_scopes` 幂等迁移与 `/questions/tags`。真实 PostgreSQL **200 项**、SQLite **198 项**、App **80 项**、核心+范围 E2E **5 项**、视觉 **3 项**通过，Compose 三服务 healthy。
 
+**2026-12-13 文档生成面试题纵向切片**：Console 对话支持 Markdown/TXT/PDF/DOCX 上传与来源定位，独立 worker 生成带证据候选题，任务中心支持编辑、接受为 pending、拒绝和 quote 回查。新增 `0008_agent_documents`、结构化生成、重复/证据校验与 OpenAPI。后端 **203 项**、Console **22 项**测试通过；真实 Docker 上传返回 201，三服务 healthy。OCR、外搜和真实模型质量评估留待后续。
+
 ## 🗺️ 路线图
 
 - [x] 题库、训练计划、AI 讲题、统计、管理后台骨架
@@ -402,6 +404,7 @@ Node 25+ 默认启用内置 Web Storage，两个前端的测试配置会在这�
 - [题库批量选择与状态维护](docs/superpowers/plans/2026-12-08-library-bulk-actions.md)
 - [Console 管理端体验重设计](docs/superpowers/plans/2026-12-08-console-experience-redesign.md)
 - [标签筛选与多范围学习计划](docs/superpowers/plans/2026-12-08-tag-filters-and-plan-scopes.md)
+- [文档生成面试题纵向切片](docs/superpowers/plans/2026-12-13-document-question-generation.md)
 - [Agent 题库 CLI 与 Skill 设计](docs/superpowers/specs/2026-12-01-agent-cli-skill-design.md)
 - [Agent 题库 CLI 与 Skill 实施计划](docs/superpowers/plans/2026-12-01-agent-cli-skill.md)
 - [管理端智能体设计](docs/superpowers/specs/2026-12-01-console-agent-design.md)

@@ -9,6 +9,12 @@ from datetime import datetime
 from sqlmodel import Field, Index, SQLModel
 
 from mtt.timeutil import utcnow
+from mtt.agent_runtime.documents_models import (  # noqa: F401  注册 SQLModel metadata
+    AgentDocument,
+    AgentDocumentBlock,
+    AgentDocumentVersion,
+    AgentGenerationCandidate,
+)
 
 SESSION_MODES = ("auto", "chat", "manage", "research", "generate")
 MESSAGE_ROLES = ("user", "assistant", "system", "tool")

@@ -3,9 +3,12 @@ import MDEditor from "@uiw/react-md-editor";
 import "@uiw/react-md-editor/markdown-editor.css";
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import type { Category, QType, Question, QuestionBank, QuestionCreate } from "../types";
+import type { Category, QType, Question, QuestionCreate } from "../types";
 import { QTYPE_LABELS } from "../types";
 import Md from "./Md";
+import { useBankOptions } from "./bankOptions";
+
+export { useBankOptions } from "./bankOptions";
 
 /** 分类下拉：树形拍平成缩进选项 */
 export function useCategoryOptions() {
@@ -22,19 +25,6 @@ export function useCategoryOptions() {
         walk(tree, 0);
         setOptions(out);
       })
-      .catch(() => undefined);
-  }, []);
-  return options;
-}
-
-/** 题库下拉 */
-export function useBankOptions() {
-  const [options, setOptions] = useState<{ value: number; label: string }[]>([]);
-  useEffect(() => {
-    api<QuestionBank[]>("/questions/banks")
-      .then((banks) => setOptions(banks.map((b) => ({
-        value: b.id, label: b.is_default ? `${b.name}（默认）` : b.name,
-      }))))
       .catch(() => undefined);
   }, []);
   return options;

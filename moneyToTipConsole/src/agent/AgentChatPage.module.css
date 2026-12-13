@@ -31,6 +31,8 @@
 .composer:focus-within { border-color: var(--console-accent); box-shadow: 0 0 0 3px rgb(98 86 217 / 8%), 0 8px 24px rgb(32 36 53 / 7%); }
 .composerToolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 8px; }
 .modeSelect { width: 130px; }
+.modeActions { display: flex; align-items: center; gap: 8px; }
+.modeActions :global(.ant-btn) { min-height: 36px; }
 .composerHint { color: var(--console-muted); font-size: 10px; }
 .composerInput { display: flex; align-items: flex-end; gap: 10px; }
 .messageInput { padding: 8px 6px; border: 0 !important; box-shadow: none !important; resize: none !important; }
