@@ -23,8 +23,8 @@ FROM python:3.12-slim
 
 # tzdata：'今日'按本地时区统计（zoneinfo 需要时区数据库）
 # PIP_INDEX_URL / UV_INDEX_URL 可在慢网络构建时通过 --build-arg 指定镜像。
-ARG PIP_INDEX_URL=https://pypi.org/simple
-ARG UV_INDEX_URL=https://pypi.org/simple
+ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+ARG UV_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 RUN apt-get update && apt-get install -y --no-install-recommends tzdata postgresql-client \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir --timeout 120 --retries 5 --index-url "$PIP_INDEX_URL" uv
