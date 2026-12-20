@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 from mtt.corpus.models import Category, Question, QuestionBank
 from mtt.corpus.service import resolve_category_path
 from mtt.corpus.validation import validate_question
+from mtt.textutil import sanitize_text
 
 BANK_EXPORT_FORMAT = "moneytotip-bank"
 BANK_EXPORT_VERSION = 1
@@ -174,7 +175,7 @@ def _table_rows(text: str, delimiter: str) -> list[tuple[int, dict[str, object]]
 def _text(value: object) -> str:
     if value is None:
         return ""
-    return str(value).strip()
+    return sanitize_text(str(value)).strip()
 
 
 def _list_value(value: object, field: str) -> list[str]:
@@ -183,7 +184,7 @@ def _list_value(value: object, field: str) -> list[str]:
     if isinstance(value, list):
         if not all(isinstance(item, str) for item in value):
             raise ValueError(f"{field}必须是字符串列表")
-        return [item.strip() for item in value if item.strip()]
+        return [sanitize_text(item.strip()) for item in value if item.strip()]
     raw = _text(value)
     if not raw:
         return []
@@ -194,7 +195,7 @@ def _list_value(value: object, field: str) -> list[str]:
             raise ValueError(f"{field}格式不正确") from exc
         if not isinstance(parsed, list) or not all(isinstance(item, str) for item in parsed):
             raise ValueError(f"{field}必须是字符串列表")
-        return [item.strip() for item in parsed if item.strip()]
+        return [sanitize_text(item.strip()) for item in parsed if item.strip()]
     if field in {"tags", "标签"}:
         return raw.replace(",", " ").split()
     if "|" in raw:

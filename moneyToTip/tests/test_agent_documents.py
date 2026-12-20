@@ -125,6 +125,29 @@ def test_upload_and_generation_limits_are_configurable(client, auth, monkeypatch
     assert status["document_max_upload_bytes"] == 8
 
 
+def test_nul_characters_are_escaped_for_postgres(client, auth):
+    response = upload(client, auth, "nul.md", b"# Java\n\nstart() \x00 creates a thread.", "text/markdown")
+    assert response.status_code == 201
+    document = response.json()
+    assert document["status"] == "ready"
+    assert document["quality_report"]["nul_escaped"] == 1
+    blocks = client.get(f"/api/v1/agent/documents/{document['id']}/blocks", headers=auth).json()
+    assert "\\u0000" in blocks[-1]["text"]
+    assert "\x00" not in blocks[-1]["text"]
+
+    payload = {
+        "format": "moneytotip-bank", "version": 1,
+        "questions": [{"stem": "含 NUL 的题", "answer": "含 \x00 答案", "qtype": "qa", "source": "test.md"}],
+    }
+    bank = client.post("/api/v1/questions/banks", headers=auth, json={"name": "NUL 题库"}).json()
+    imported = client.post(f"/api/v1/questions/banks/{bank['id']}/import", headers=auth,
+                           files={"file": ("nul.json", json.dumps(payload, ensure_ascii=False).encode(), "application/json")})
+    assert imported.status_code == 200, imported.text
+    question = client.get("/api/v1/questions?q=NUL&status=pending", headers=auth).json()["items"][0]
+    assert "\\u0000" in question["answer"]
+    assert "\x00" not in question["answer"]
+
+
 def test_generation_run_can_execute_in_worker(client, auth):
     uploaded = upload(client, auth, "java.md", b"start() creates a thread.", "text/markdown")
     generated = client.post(f"/api/v1/agent/documents/{uploaded.json()['id']}/generate",

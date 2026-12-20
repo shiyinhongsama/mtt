@@ -1,0 +1,14 @@
+.form { margin-top: 16px; }
+.options { display: grid; gap: 8px; }
+.optionRow { display: flex; align-items: center; gap: 8px; }
+.optionRow :global(.ant-input) { flex: 1; }
+.optionRow :global(.ant-btn) { min-width: 40px; }
+.optionTag { min-width: 26px; margin: 0; text-align: center; }
+.answerChoices { display: flex; flex-wrap: wrap; gap: 8px; }
+.answerChoices :global(.ant-radio-button-wrapper) { min-height: 40px; padding-inline: 14px; }
+.preview { padding: 12px 16px; border: 1px solid var(--console-line); border-radius: 12px; background: var(--console-surface-muted); }
+.previewLabel { display: block; margin: 10px 0 6px; color: var(--console-muted); font-size: 12px; }
+.previewLabel:first-child { margin-top: 0; }
+@media (max-width: 480px) {
+  .optionRow { flex-wrap: nowrap; }
+}

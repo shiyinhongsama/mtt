@@ -23,6 +23,7 @@ from mtt.agent_runtime.documents_models import (
 from mtt.agent_runtime.models import AgentArtifact
 from mtt.corpus.models import Question
 from mtt.timeutil import utcnow
+from mtt.textutil import sanitize_text
 
 SUPPORTED_SUFFIXES = {".md", ".markdown", ".txt", ".pdf", ".docx"}
 MAX_PDF_PAGES = 100
@@ -177,6 +178,7 @@ def create_document(session: Session, owner_id: int, artifact: AgentArtifact, *,
             raise DocumentError("invalid_encoding", "文本文件必须使用 UTF-8 编码") from exc
         blocks = _text_blocks(text, source_format="markdown" if suffix in {".md", ".markdown"} else "text")
         parser = "structure-text"
+    quality["nul_escaped"] = sum(block.text.count("\x00") for block in blocks)
     document = AgentDocument(owner_id=owner_id, raw_artifact_id=artifact.id, title=title or filename, mime=artifact.mime)
     session.add(document)
     session.flush()
@@ -187,7 +189,7 @@ def create_document(session: Session, owner_id: int, artifact: AgentArtifact, *,
     session.flush()
     for ordinal, block in enumerate(blocks):
         session.add(AgentDocumentBlock(
-            document_version_id=version.id, ordinal=ordinal, kind=block.kind, text=block.text,
+            document_version_id=version.id, ordinal=ordinal, kind=block.kind, text=sanitize_text(block.text),
             heading_path=json.dumps(block.heading_path, ensure_ascii=False),
             locator=json.dumps(block.locator, ensure_ascii=False), content_hash=_hash(block.text),
         ))

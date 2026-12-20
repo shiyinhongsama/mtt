@@ -5,6 +5,7 @@ import json
 from sqlmodel import Session, select
 
 from mtt.corpus.models import Category, Question, QuestionBank
+from mtt.textutil import sanitize_text
 
 
 def create_question(session: Session, owner_id: int, stem: str, answer: str,
@@ -16,10 +17,10 @@ def create_question(session: Session, owner_id: int, stem: str, answer: str,
     if bank_id is None:
         bank_id = ensure_default_bank(session, owner_id).id
     q = Question(
-        owner_id=owner_id, qtype=qtype, stem=stem, answer=answer,
-        options=json.dumps(options or [], ensure_ascii=False),
-        explanation=explanation, source=source,
-        tags=json.dumps(tags or [], ensure_ascii=False),
+        owner_id=owner_id, qtype=qtype, stem=sanitize_text(stem), answer=sanitize_text(answer),
+        options=sanitize_text(json.dumps(options or [], ensure_ascii=False)),
+        explanation=sanitize_text(explanation), source=sanitize_text(source),
+        tags=sanitize_text(json.dumps(tags or [], ensure_ascii=False)),
         difficulty=difficulty, category_id=category_id, status=status,
         bank_id=bank_id,
     )
